@@ -25,7 +25,8 @@ export function judge(ask, { id, rules }, lines, measure, { today, holds = [] })
   const answer = fine[0] ? 'clear' : held || !enough(guarded[0]) ? 'visit' : 'move';
   const out = { v: ANSWER, owner: id, job: ask.job, answer, ok: fine.slice(1).map(Number).join(''), until: [plusDays(ask.to, 2), plusDays(today, rules.days)].sort()[0] };
   if (answer === 'move' && rules.tell_depth) {                           // would the same hole be fine if it were shallower?
-    for (let depth = Math.ceil(ask.depth_cm / 5) * 5 - 5; depth >= 15; depth -= 5) if (enough(room(depth)[0])) { out.max_depth_cm = depth; break; }
+    const here = depth => measure(holes, ours, [[0, 0]], depth, rules.over_cm)[0];
+    for (let depth = Math.ceil(ask.depth_cm / 5) * 5 - 5; depth >= 15; depth -= 5) if (enough(here(depth))) { out.max_depth_cm = depth; break; }
   }
   return out;
 }

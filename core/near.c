@@ -60,12 +60,20 @@ int margins(int holes, int lines, int moves, double dig_cm, double over_cm) {
   if (moves > 512 || at + 6 * lines + 2 * moves > ROOM) return -1;
   for (int m = 0; m < moves; m++) {
     double left = FAR;
-    for (int h = 0, p = 0; h < holes; p += 1 + 2 * (int)B[p], h++)
+    for (int h = 0, p = 0; h < holes; p += 1 + 2 * (int)B[p], h++) {
+      const double *c = B + p + 1, dx = M[2 * m], dy = M[2 * m + 1];
+      int k = (int)B[p];
+      double r = 0;
+      for (int i = 1; i < k; i++) r = hi(r, (c[2 * i] - c[0]) * (c[2 * i] - c[0]) + (c[2 * i + 1] - c[1]) * (c[2 * i + 1] - c[1]));
+      r = __builtin_sqrt(r);
       for (int i = 0; i < lines; i++) {
         const double *s = L + 6 * i;
         if (s[4] >= dig_cm + over_cm) continue;
-        left = lo(left, hole_to_line(B + p + 1, (int)B[p], M[2 * m], M[2 * m + 1], s) - s[5]);
+        // The whole hole lies within r of its first corner. A line too far from there to matter is skipped.
+        if (__builtin_sqrt(point_to_line(c[0] + dx, c[1] + dy, s)) - r - s[5] > left) continue;
+        left = lo(left, hole_to_line(c, k, dx, dy, s) - s[5]);
       }
+    }
     OUT[m] = left;
   }
   for (int m = 0; m < moves; m++) B[m] = OUT[m];
