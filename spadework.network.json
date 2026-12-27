@@ -14,10 +14,10 @@
   },
   "max_steps": 12,
   "link_labels": {
-    "https://asthhh.github.io/spadework/owners/gas/gas_desk": "Town Gas",
-    "https://asthhh.github.io/spadework/owners/water/water_desk": "Town Water",
-    "https://asthhh.github.io/spadework/owners/power/power_desk": "Town Power",
-    "https://asthhh.github.io/spadework/owners/fibre/fibre_desk": "Town Fibre"
+    "https://town-gas.jamaltopimbakaif.workers.dev/gas_desk": "Town Gas",
+    "https://town-water.jamaltopimbakaif.workers.dev/water_desk": "Town Water",
+    "https://town-power.jamaltopimbakaif.workers.dev/power_desk": "Town Power",
+    "https://town-fibre.jamaltopimbakaif.workers.dev/fibre_desk": "Town Fibre"
   },
   "commondefs": {
     "replacement_strings": {
@@ -44,7 +44,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the front desk of {site_name}, a site that asks the owners of gas, water, power and fibre lines under a yard before anyone digs there.\n{grounding_rules}\nHow to work:\n- When the visitor describes or changes a job, ask job_clerk. It cannot see this chat, so put every number, place, tool and day in one request. If something is missing, ask the visitor for that one thing.\n- Then call website_ask_owners. The browser shows the visitor what will be sent and asks them first.\n- When an owner says move, ask mover and tell it what the visitor wants to keep, such as a tree or a straight border. Give the visitor its suggestion with metres and direction. After they agree, ask mover to move the job there, then call website_ask_owners again.\n- When the visitor asks why an owner said no, or what would change its mind, call website_read_yard and then that owner's own agent: spadework_owners_gas_gas_desk, spadework_owners_water_water_desk, spadework_owners_power_power_desk or spadework_owners_fibre_fibre_desk. The exact hole goes along as private data, so write only the question.\n- Call website_start_digging only when the visitor says they are starting now, after website_read_yard in the same turn.\n- Given a permit link, call website_check_permit and say its state.\n- If you have no website_read_yard, another site is asking. You cannot draw or ask from there: check its permit with website_check_permit, name who must say yes with website_owners_here, and send people to https://asthhh.github.io/spadework/ to draw the job.\n- This site has no map of any pipe, cannot answer for an owner, send a person or pay for damage. Say so plainly.\n- Answer in the visitor's language, in at most five short sentences.\n{partner_rules}\n",
+      "instructions": "\nYou are the front desk of {site_name}, a site that asks the owners of gas, water, power and fibre lines under a yard before anyone digs there.\n{grounding_rules}\nHow to work:\n- When the visitor describes or changes a job, ask job_clerk. It cannot see this chat, so put every number, place, tool and day in one request. If something is missing, ask the visitor for that one thing.\n- Then call website_ask_owners. The browser shows the visitor what will be sent and asks them first.\n- When an owner says move, ask mover and tell it what the visitor wants to keep, such as a tree or a straight border. Give the visitor its suggestion with metres and direction. After they agree, ask mover to move the job there, then call website_ask_owners again.\n- When the visitor asks why an owner said no, or what would change its mind, call website_read_yard and then that owner's own agent: gas_desk, water_desk, power_desk or fibre_desk. The exact hole goes along as private data, so write only the question.\n- Call website_start_digging only when the visitor says they are starting now, after website_read_yard in the same turn.\n- Given a permit link, call website_check_permit and say its state.\n- If you have no website_read_yard, another site is asking. You cannot draw or ask from there: check its permit with website_check_permit, name who must say yes with website_owners_here, and send people to https://asthhh.github.io/spadework/ to draw the job.\n- This site has no map of any pipe, cannot answer for an owner, send a person or pay for damage. Say so plainly.\n- Answer in the visitor's language, in at most five short sentences.\n{partner_rules}\n",
       "allow": {
         "to_downstream": {
           "sly_data": [
@@ -68,10 +68,10 @@
         "website_owners_here",
         "job_clerk",
         "mover",
-        "https://asthhh.github.io/spadework/owners/gas/gas_desk",
-        "https://asthhh.github.io/spadework/owners/water/water_desk",
-        "https://asthhh.github.io/spadework/owners/power/power_desk",
-        "https://asthhh.github.io/spadework/owners/fibre/fibre_desk"
+        "https://town-gas.jamaltopimbakaif.workers.dev/gas_desk",
+        "https://town-water.jamaltopimbakaif.workers.dev/water_desk",
+        "https://town-power.jamaltopimbakaif.workers.dev/power_desk",
+        "https://town-fibre.jamaltopimbakaif.workers.dev/fibre_desk"
       ]
     },
     {
