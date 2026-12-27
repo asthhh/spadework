@@ -15,4 +15,4 @@ database_name = "spadework-model"
 [vars]
 MODELS = "@cf/zai-org/glm-4.7-flash @cf/openai/gpt-oss-20b @cf/openai/gpt-oss-120b @cf/google/gemma-4-26b-a4b-it" # the first is the one visitors get, the others stand in when it is gone
 SITES = "https://asthhh.github.io"
-PER_DAY = "400" # model requests for one visitor. One chat message takes about five.
+PER_DAY = "150" # model requests for one visitor. One chat message takes about five.
