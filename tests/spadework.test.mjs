@@ -145,7 +145,7 @@ test('a hijacked agent cannot open the lock: 20,000 random moves with every tool
     else if (r < .61) { for (const h of await o.store.holds()) await o.store.lift(h.job); }
     else if (seen.length) {
       const { token, ...claims } = any(seen), clear = { ...claims, answer: 'clear', n: claims.n + any([0, 1, 50]), shape: await fingerprint(toAsk(job, yard)), job: job.id, until: '2027-03-01' }, how = Math.floor(roll() * 5);
-      if (how === 0) await take(await sign(clear, stranger)); else if (how === 1) { const p = token.split('.'); p[1] = b64(new TextEncoder().encode(JSON.stringify(clear))); await take(p.join('.')); } else if (how === 2) await take(token); else if (how === 3) await take(any(texts)); else await take(await sign({ ...clear, owner: any(IDS) }, json(`owners/${any(IDS)}/practice-key.json`)).then(t => t.replace(/.$/, c => c === 'A' ? 'B' : 'A')));
+      if (how === 0) await take(await sign(clear, stranger)); else if (how === 1) { const p = token.split('.'); p[1] = b64(new TextEncoder().encode(JSON.stringify(clear))); await take(p.join('.')); } else if (how === 2) await take(token); else if (how === 3) await take(any(texts)); else await take(await sign({ ...clear, owner: any(IDS) }, json(`owners/${any(IDS)}/practice-key.json`)).then(t => t.slice(0, -20) + (t.at(-20) === 'A' ? 'B' : 'A') + t.slice(-19)));
     }
     if (seen.length > 400) seen = seen.slice(-200); if (got.length > 600) got = got.slice(-300);
     if (k % 4 === 0) {

@@ -87,7 +87,7 @@ h1 { margin: .9rem 0 .5rem; font-size: 2.05rem; line-height: 1.06; font-weight: 
 /* ---- the yard from above ---- */
 .yard-top { position: absolute; z-index: 2; inset: .8rem .8rem auto; display: flex; justify-content: space-between; align-items: start; gap: 1rem; pointer-events: none; }
 .yard-top > * { pointer-events: auto; background: #fff; border-radius: 5px; padding: .3rem .6rem; font-size: .92rem; line-height: 1.3; }
-.yard-top select { border: 0; background: none; font-weight: 700; } .yard-top p { max-width: 21rem; color: var(--soft); }
+.yard-top label { white-space: nowrap; } .yard-top select { border: 0; background: none; font-weight: 700; max-width: 5rem; } .yard-top p { max-width: 21rem; color: var(--soft); }
 #garden { flex: 1; width: 100%; min-height: 0; display: block; user-select: none; touch-action: pan-y; }
 .grass-far { fill: #7bb263; } .mown-a { fill: #6cab53; } .mown-b { fill: #63a24b; } .blade { fill: none; stroke: #4e8a3a; stroke-width: .035; opacity: .6; }
 .road { fill: #61666b; } .pavement { fill: #d3d0c9; } .joint { stroke: #bab6ad; stroke-width: .035; fill: none; } .kerb { fill: #eeebe4; } .lane { stroke: #f2f0ea; stroke-width: .14; stroke-dasharray: 2 1.6; fill: none; }

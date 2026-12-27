@@ -117,7 +117,8 @@ function drawLog(wrong = 0) {
 function texts() {
   W = WORDS[S.lang];
   for (const n of document.querySelectorAll('[data-w]')) n.textContent = n.dataset.w.split('.').reduce((o, k) => o[k], W);
-  $('#words').placeholder = W.sample; $('#words').rows = W.sample.length > 62 ? 3 : 2;
+  const say = $('#words'), typed = say.value; say.placeholder = W.sample;
+  say.rows = 2; say.value = W.sample; if (say.scrollHeight > say.clientHeight + 2) say.rows = 3; say.value = typed;
   $('.langs').replaceChildren(...Object.entries(LANGS).map(([code, text]) => { const b = el('button', { type: 'button', textContent: text, lang: code }); b.dataset.lang = code; b.setAttribute('aria-pressed', code === S.lang); return b; }));
   $('#which').replaceChildren(...street.plots.map(p => el('option', { value: p.number, textContent: p.number === 16 ? `16 (${W.bigCable})` : p.number, selected: p.number === S.yard.number })));
   const fact = ([big, text, source, url]) => el('li', {}, el('b', { textContent: big }), el('span', { textContent: text }), url && el('a', { href: url, textContent: source }));
