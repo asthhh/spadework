@@ -68,7 +68,7 @@ await take('gate', async mark => {
 });
 await open(`${SITE}?lang=en&talk${Q}`);
 await take('talk', async mark => {
-  await sleep(600); await scroll('#talk', true); await sleep(900);
+  await sleep(600); await scroll('#talk .talk'); await sleep(900);
   mark('one'); await click('#sayings button:nth-child(1)'); await page.waitForSelector('dialog.assistant-review[open]', { timeout: 90000 }); mark('asks me'); await sleep(2600);
   await click('dialog.assistant-review button:not(.assistant-decline)'); mark('agreed'); await answered(); mark('answer one'); await sleep(6000);
   mark('two'); await click('#sayings button:nth-child(2)'); await page.waitForSelector('.ns-consent-actions button', { timeout: 90000 }); mark('card'); await sleep(3600);
