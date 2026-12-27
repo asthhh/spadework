@@ -78,7 +78,7 @@ function drawNext(p, way) {
   const go = (text, act, cls = 'main') => { const b = el('button', { type: 'button', className: cls, textContent: text }); b.dataset.do = act; return b; }, line = (text, cls = '') => el('p', { textContent: text, className: cls }), wrong = misfit(S.job, S.yard);
   let parts;
   if (S.waiting.size) { const b = go(W.asking + '…', ''); b.disabled = true; parts = [b]; }
-  else if (S.started) parts = [p.open ? go(W.stopIt, 'done') : line(W.why.withdrawn(), 'lead')];
+  else if (S.started) parts = [!p.open && line(W.stopNote(name(p.rows.find(r => !r.open).owner)), 'lead'), go(W.stopIt, 'done')];
   else if (p.open) parts = [go(S.under ? W.hide : W.see, 'reveal', 'main go'), el('div', { className: 'pair' }, el('a', { className: 'also', target: '_blank', textContent: W.gate, href: S.pass || '#' }), go(W.start, 'start', 'also')), el('small', { textContent: W.openNote })];
   else if (wrong) parts = [line(W.misfit[wrong], 'lead')];
   else if (way?.visit) parts = [line(W.person(name(way.visit)), 'lead'), el('a', { href: owners.site(way.visit), target: '_blank', className: 'also', textContent: W.desk(name(way.visit)) })];

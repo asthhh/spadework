@@ -3,6 +3,7 @@ const ru = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 
 // "until 5 January" needs another ending in Kazakh: 5 қаңтарға дейін.
 const TO = { қаңтар: 'қаңтарға', ақпан: 'ақпанға', наурыз: 'наурызға', сәуір: 'сәуірге', мамыр: 'мамырға', маусым: 'маусымға', шілде: 'шілдеге', тамыз: 'тамызға', қыркүйек: 'қыркүйекке', қазан: 'қазанға', қараша: 'қарашаға', желтоқсан: 'желтоқсанға' };
 export const until = d => `${d.replace(/\S+$/, m => TO[m] || m)} дейін`;
+const low = t => t[0].toLowerCase() + t.slice(1);
 const comma = v => String(v).replace('.', ',');
 export const LANGS = { en: 'English', ru: 'Русский', kk: 'Қазақша' };
 
@@ -24,7 +25,7 @@ export const WORDS = {
     posts: n => `${n} ${n === 1 ? 'post' : 'posts'}`, tree: 'Hole for a tree', trench: 'Trench', pond: 'Pond', hole: 'Hole', size: (l, w) => `${l} × ${w} m`, gap: g => `${g} m apart`,
     deep: d => `${d} cm deep`, hand: 'by hand', machine: 'with a machine', depth: 'Depth', tool: 'Tool', kind: 'What', from: 'From', to: 'To', count: 'Posts', turn: 'Turn it', garden: n => `Yard at number ${n}`,
     ask: n => `Ask all ${n} owners`, again: 'Ask again', askNote: 'They get the outline, depth, tool and dates. Not your name.', asking: 'Asking',
-    locked: 'Locked', unlocked: d => `Unlocked until ${d}`, none: 'Nobody has been asked yet.', yes: (a, b) => `${a} of ${b} say yes.`, only: what => `For ${what}. Nothing else.`,
+    locked: 'Locked', unlocked: d => `Unlocked until ${d}`, none: 'Nobody has been asked yet.', yes: (a, b) => `${a} of ${b} say yes.`, only: what => `For ${low(what)}. Nothing else.`,
     started: 'You are digging', startedNote: 'If an owner takes a yes back, this page tells you to stop.', stop: 'Stop digging', stopNote: o => `${o} took its yes back.`,
     why: { '': d => `Yes. Nothing of ours is in the way. Until ${d}.`, new: () => 'Not asked yet.', wait: () => 'Asking…', silent: () => 'No answer. Silence is not a yes.', move: () => 'Too close to something of ours.', visit: () => 'We have to come and mark it first.', withdrawn: () => 'We take our yes back. Stop.', moved: () => 'Our yes was for another hole.', expired: d => `Our yes ran out on ${d}.`, short: d => `Our yes ends ${d}, before you finish.`, limit: () => 'Too many questions about this address today.', question: () => 'We cannot read this question.' },
     toward: { house: 'closer to the house', street: 'closer to the street', back: 'further from the street', left: 'to the left', right: 'to the right' },
@@ -65,7 +66,7 @@ export const WORDS = {
     posts: n => `${n} ${ru(n, 'столб', 'столба', 'столбов')}`, tree: 'Яма под дерево', trench: 'Траншея', pond: 'Пруд', hole: 'Яма', size: (l, w) => `${comma(l)} × ${comma(w)} м`, gap: g => `через ${g} м`,
     deep: d => `глубина ${d} см`, hand: 'лопатой', machine: 'техникой', depth: 'Глубина', tool: 'Чем', kind: 'Что', from: 'С', to: 'По', count: 'Столбов', turn: 'Повернуть', garden: n => `Двор, дом ${n}`,
     ask: n => `Спросить ${n === 4 ? 'всех четырёх' : n} владельцев`, again: 'Спросить снова', askNote: 'Они получат контур, глубину, инструмент и даты. Не ваше имя.', asking: 'Спрашиваю',
-    locked: 'Закрыто', unlocked: d => `Открыто до ${d}`, none: 'Ещё никого не спросили.', yes: (a, b) => `«Да» сказали ${a} из ${b}.`, only: what => `Только для этого: ${what}.`,
+    locked: 'Закрыто', unlocked: d => `Открыто до ${d}`, none: 'Ещё никого не спросили.', yes: (a, b) => `«Да» сказали ${a} из ${b}.`, only: what => `Только для этого: ${low(what)}.`,
     started: 'Вы копаете', startedNote: 'Если владелец передумает, страница скажет остановиться.', stop: 'Остановитесь', stopNote: o => `${o}: разрешение отозвано.`,
     why: { '': d => `Да. Нашего рядом нет. До ${d}.`, new: () => 'Ещё не спросили.', wait: () => 'Спрашиваю…', silent: () => 'Нет ответа. Молчание не значит «да».', move: () => 'Слишком близко к нашему.', visit: () => 'Сначала приедем и отметим на месте.', withdrawn: () => 'Мы отзываем «да». Остановитесь.', moved: () => 'Наше «да» было про другую яму.', expired: d => `Наше «да» кончилось ${d}.`, short: d => `Наше «да» кончится ${d}, раньше вашей работы.`, limit: () => 'Про этот адрес сегодня спросили слишком много раз.', question: () => 'Мы не можем прочитать этот вопрос.' },
     toward: { house: 'ближе к дому', street: 'ближе к улице', back: 'дальше от улицы', left: 'левее', right: 'правее' },
@@ -106,7 +107,7 @@ export const WORDS = {
     posts: n => `${n} бағана`, tree: 'Ағашқа арналған шұңқыр', trench: 'Ор', pond: 'Тоған', hole: 'Шұңқыр', size: (l, w) => `${comma(l)} × ${comma(w)} м`, gap: g => `әр ${g} м`,
     deep: d => `тереңдігі ${d} см`, hand: 'күрекпен', machine: 'техникамен', depth: 'Тереңдігі', tool: 'Немен', kind: 'Не', from: 'Басы', to: 'Соңы', count: 'Бағана', turn: 'Бұру', garden: n => `${n}-үйдің ауласы`,
     ask: n => `${n === 4 ? 'Төрт иесінен' : `${n} иесінен`} сұрау`, again: 'Қайта сұрау', askNote: 'Олар сұлбаны, тереңдікті, құралды және күндерді алады. Атыңызды емес.', asking: 'Сұрап жатырмын',
-    locked: 'Жабық', unlocked: d => `${until(d)} ашық`, none: 'Әлі ешкімнен сұралмады.', yes: (a, b) => `${b} иенің ${a} «иә» деді.`, only: what => `Тек осы үшін: ${what}.`,
+    locked: 'Жабық', unlocked: d => `${until(d)} ашық`, none: 'Әлі ешкімнен сұралмады.', yes: (a, b) => `${b} иенің ${a} «иә» деді.`, only: what => `Тек осы үшін: ${low(what)}.`,
     started: 'Қазып жатырсыз', startedNote: 'Иесі ойын өзгертсе, бет тоқтаңыз дейді.', stop: 'Тоқтаңыз', stopNote: o => `${o} рұқсатын қайтарып алды.`,
     why: { '': d => `Иә. Жақын жерде біздікі жоқ. ${until(d)}.`, new: () => 'Әлі сұралмады.', wait: () => 'Сұрап жатырмын…', silent: () => 'Жауап жоқ. Үнсіздік «иә» емес.', move: () => 'Біздікіне тым жақын.', visit: () => 'Алдымен келіп белгілеуіміз керек.', withdrawn: () => '«Иә» дегенімізді қайтарамыз. Тоқтаңыз.', moved: () => '«Иә» басқа шұңқырға берілген.', expired: d => `Рұқсат ${d} күні бітті.`, short: d => `Рұқсат ${d} күні бітеді, жұмысыңыздан бұрын.`, limit: () => 'Бүгін бұл мекенжай туралы тым көп сұралды.', question: () => 'Бұл сұрақты оқи алмаймыз.' },
     toward: { house: 'үйге қарай', street: 'көшеге қарай', back: 'көшеден әрі', left: 'солға', right: 'оңға' },
