@@ -41,7 +41,7 @@ async function answer(request, env) {
     return body.stream === true ? new Response(said, { headers: { 'Content-Type': 'text/event-stream' } }) : Response.json(said);
   } catch (e) {
     console.log('model', e.message);
-    return /4006|allocation|neurons/i.test(e.message) ? say(USED, 429) : say('The lent model did not answer. Try again, or add your own AI key in AI model settings.', 502);
+    return /4006|allocation|neurons/i.test(e.message) ? say(USED, 429) : say(`The lent model did not answer. Try again, or add your own AI key in AI model settings. (${String(e.message).slice(0, 160)})`, 502);
   }
 }
 
