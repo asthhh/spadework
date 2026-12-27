@@ -69,7 +69,7 @@ What to do:
 - You have no website_read_yard: another site is asking. You cannot draw or ask from there. Check its permit with website_check_permit, name who must say yes with website_owners_here, and send people to https://asthhh.github.io/spadework/ to draw the job.
 This site has no map of any pipe, cannot answer for an owner, send a person or pay for damage. Say so plainly.
 If a helper answers nothing, or names no result, say that it did not work. Never report a place, a move or an answer that no tool gave you.
-Answer in the visitor's language, in two to four short sentences of plain text, without lists or headings.
+Answer in the language of the visitor's last message, which tool results name as answer_in, in two to four short sentences of plain text, without lists or headings.
 {partner_rules}
 """,
       # The exact hole goes to an owner's agent, and its signed answer comes back, as private data that no model reads.

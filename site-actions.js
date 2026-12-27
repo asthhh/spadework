@@ -12,7 +12,13 @@ async function filed(slyData = {}) {
   const tokens = Object.fromEntries(NOTES.filter(k => typeof slyData[k] === 'string').map(k => [k.replace('_answer', ''), slyData[k]]));
   if (Object.keys(tokens).length) await Page.takeIn(tokens, token => readAnswer(token, Page.tools.owners.list));
 }
-const withQuestion = result => ({ ...result, sly_data: { dig_ask: Page.question() } });
+// A small model slips into the language of what it has just read. So every result names the language of the visitor's last message.
+const CYRILLIC = [['Kazakh', /[әіңғүұқөһ]/i], ['Russian', /[а-яё]/i]];
+function answerIn() {
+  const last = [...document.querySelectorAll('#ns-msgs .ns-msg.user')].at(-1)?.textContent;
+  return last ? { answer_in: CYRILLIC.find(([, letters]) => letters.test(last))?.[0] || 'the language of the visitor\'s last message' } : {};
+}
+const withQuestion = result => ({ ...result, ...answerIn(), sly_data: { dig_ask: Page.question() } });
 
 const ACTIONS = [
   { name: 'read_yard', effect: 'read', inputSchema: none, slyData: { reads: NOTES, writes: ['dig_ask'] },
