@@ -6,7 +6,9 @@
 const say = (text, status) => new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 const USED = "Today's free questions on this site are used up. To go on, add your own AI key in AI model settings. The page above needs no AI.";
 const LIMIT = { chars: 120000, messages: 120, tools: 40, answer: 4000 };
-// With twelve tools at hand a small model needs to think first. A request may say "think": false to try it without.
+// With eleven tools at hand a small model needs to think first. A helper with two or three has one plain step to take, and
+// is three times as fast without. A request may set "think" itself.
+const MANY = 4;
 const thinking = (model, on) => model.includes('gpt-oss') ? { reasoning_effort: on ? 'medium' : 'low' } : { chat_template_kwargs: { enable_thinking: on } };
 // OpenAI allows null or a list of parts as content. Some models here want text.
 const plain = m => ({ ...m, content: typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map(p => p.text || '').join('') : '' });
@@ -40,7 +42,7 @@ async function answer(request, env) {
       max_tokens: Math.min(Number(body.max_tokens) || LIMIT.answer, LIMIT.answer), temperature: Math.min(Math.max(Number(body.temperature ?? .2), 0), 1),
     });
     try {
-      const said = await run(body.think !== false, body.stream === true);
+      const said = await run(body.think ?? (tools?.length || 0) > MANY, body.stream === true);
       return body.stream === true ? new Response(spoken(said, () => run(false, false)), { headers: { 'Content-Type': 'text/event-stream' } }) : Response.json(said);
     } catch (e) {
       why = String(e.message).slice(0, 160); console.log(model, why);

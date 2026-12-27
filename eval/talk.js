@@ -61,7 +61,7 @@ export async function run(only = TALKS.map(t => t.id), other = {}) {
   listen(); ear.trial = other; const rows = [];
   try {
     for (const talk of TALKS.filter(t => only.includes(t.id))) {
-      if (talk.fresh) { $('#ns-newchat').click(); await Page.yard(12); await wait(300); }
+      if (talk.fresh) { $('#ns-newchat').click(); await Page.yard(12); await Page.tools.begin(); await wait(300); }
       const was = { job: JSON.stringify(job()) }, r = await turn(talk.say), wrong = r.refused ? `the model refused ${r.refused} requests` : !r.said ? 'said nothing' : r.leaks ? 'a signed note reached the model' : talk.check({ ...r, was });
       rows.push({ id: talk.id, ok: !wrong, wrong, ...r }); console.log(wrong ? 'FAIL' : 'ok', talk.id, wrong, r);
     }

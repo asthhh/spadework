@@ -20,9 +20,12 @@ export function share(actions, id, folder, local = false) {
     return new Office({ owner, lines: readLines(lines).lines, key: JSON.parse(key), store: new BrowserStore(id), measure: near() });
   })().catch(e => { office = null; throw e; });
   const note = `${id}_answer`, shared = { effect: 'read', ...(local ? {} : { availability: 'bridge', callerOrigins: ['*'] }) };
-  const plain = (said, owner) => said.refused ? { ok: false, refused: said.refused, say: said.say } : {
-    ok: true, owner: owner.name.en, answer: said.answer, meaning: MEANS[said.answer], until: said.until,
-    ...(said.answer === 'move' ? { nearby_places_that_are_fine: `${[...(said.ok || '')].filter(c => c === '1').length} of ${(said.ok || '').length}`, fine_here_if_no_deeper_than_cm: said.max_depth_cm ?? null } : {}),
+  // One plain sentence first. A small model passes it on better than it reads the fields under it.
+  const short = (said, fine, all) => [MEANS[said.answer], said.answer === 'move' && [said.max_depth_cm && `The same hole no deeper than ${said.max_depth_cm} cm would get a yes.`, all && `So would ${fine} of the ${all} nearby places the other site proposed.`]].flat().filter(Boolean).join(' ');
+  const plain = (said, owner) => {
+    if (said.refused) return { ok: false, refused: said.refused, say: said.say };
+    const fine = [...(said.ok || '')].filter(c => c === '1').length, all = (said.ok || '').length;
+    return { ok: true, in_short: short(said, fine, all), owner: owner.name.en, answer: said.answer, until: said.until, ...(said.answer === 'move' ? { nearby_places_that_are_fine: `${fine} of ${all}`, fine_here_if_no_deeper_than_cm: said.max_depth_cm ?? null } : {}) };
   };
 
   actions.register({

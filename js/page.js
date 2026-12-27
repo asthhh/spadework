@@ -234,11 +234,11 @@ export const Page = {
     await noteLock(); draw();
   },
   async goTo(i = 0) {
-    const move = plan()?.places?.[i];
+    const move = plan()?.places?.[i], moved = move && W.metresTo(metres(move), wayOf(move));
     if (!move) return { ok: false, reason: 'There is no such place. Read the yard again.' };
     S.job = { ...S.job, x: cm(S.job.x + move[0]), y: cm(S.job.y + move[1]) };
     await changed(['moved']);
-    return { ok: true, job: S.job, next: 'Ask the owners again. The old answers were for the old holes.' };
+    return { ok: true, moved, job: S.job, next: 'Ask the owners again. The old answers were for the old holes.' };
   },
   async takePlace(i = 0) { const moved = await Page.goTo(i); return moved.ok ? Page.ask() : moved; },
   async goShallow() { const d = plan()?.depth_cm; if (!d) return { ok: false, reason: 'No depth suits all owners here.' }; S.job.depth_cm = d; await changed(['drew', [], { ...S.job }]); return { ok: true, job: S.job, next: 'Ask the owners again. The old answers were for the deeper holes.' }; },
@@ -282,7 +282,7 @@ export const Page = {
   async checkLog() { await log.queue; const n = await Log.check(log.lines); drawLog(n); $('#log-note').textContent = n ? W.logBad(n) : W.logGood(log.lines.length); return n; },
   saveLog() { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(log.lines, null, 1)], { type: 'application/json' })), download: `spadework-${S.job.id}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e3); },
   language(lang) { S.lang = WORDS[lang] ? lang : 'en'; try { localStorage.setItem('spadework.lang', S.lang); } catch { /* it is only a preference */ } texts(); drawLog(); draw(); },
-  tools: { get S() { return S; }, get owners() { return owners; }, log, draw, file, changed, noteLock, today, sight, name, forget: () => forget(), get words() { return W; }, day },
+  tools: { get S() { return S; }, get owners() { return owners; }, log, draw, file, changed, noteLock, today, sight, name, begin: () => { begin(); forget(); return changed(); }, get words() { return W; }, day },
 };
 function forget() { S.asked = null; S.first = null; S.said = {}; S.waiting = new Set(); wasOpen = false; if (S.under) Page.reveal(false); }
 const treeGap = m => { const c = holes({ ...S.job, x: S.job.x + m[0], y: S.job.y + m[1] }).flat(); return S.yard.trees.length ? cm(Math.max(0, Math.min(...S.yard.trees.flatMap(t => c.map(([x, y]) => Math.hypot(x - t.x, y - t.y) - t.r))))) : null; };
@@ -298,6 +298,8 @@ async function watch() {
 }
 
 // ---- start ------------------------------------------------------------------------------------------------------------
+// The page's own example, as a visitor finds it: nobody has said a depth, and nobody has been asked.
+function begin() { S.job = { ...place(complete(parse(WORDS.en.sample, new Date(`${today()}T12:00:00`)).job), S.yard, 'left'), id: newId() }; S.deep = false; }
 async function start() {
   const load = async f => (await fetch(new URL(f, base))).json(), [list, town] = await Promise.all([load(townList), load('town/street.json')]);
   street = town; owners = new Owners(list, base); tries = new Tries(Page);
@@ -305,8 +307,7 @@ async function start() {
   if (!WORDS[S.lang]) S.lang = (navigator.languages || []).map(l => l.slice(0, 2)).find(l => WORDS[l]) || 'en';
   const ask = new URLSearchParams(location.search).get('lang'); if (WORDS[ask]) S.lang = ask;
   S.yard = yardAt(12);
-  const sample = parse(WORDS.en.sample, new Date(`${today()}T12:00:00`));
-  S.job = { ...place(complete(sample.job), S.yard, 'left'), id: newId() };
+  begin();
   garden = new Garden($('#garden'), { onMove: at => { Object.assign(S.job, at); S.shape = ''; draw(); }, onDrop: () => changed(['moved']).then(noteLock), onTurn: () => Page.turn() });
   garden.job = S.job; garden.extra = {}; garden.show(S.yard, S.yard.neighbours); texts();
   document.addEventListener('click', e => {
