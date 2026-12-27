@@ -19,6 +19,7 @@ put('agent-manifest.json', JSON.stringify({
   deployment: { mode: 'static', self_contained_runtime: true, browser_mock: false, direct_byok: true, direct_mcp_requires_cors: true, public_mcp_facade: false },
   actions: { version: 1, module: './site-actions.js', bridge: './bridge/action-bridge.html', agentTools: ['check_shape', 'latest_answer', 'our_rules'] },
 }, null, 2) + '\n');
+put('index.html', fill(readFileSync(new URL('desk.html.txt', import.meta.url), 'utf8')));
 put('links.json', JSON.stringify({ networks: { [network]: {} } }) + '\n');
 put('site-actions.js', `// ${name}'s own page: the same checks its bridge offers to other sites.\nimport { share } from '../kit/bridge.js';\nexport const registerActions = actions => share(actions, '${id}', new URL('./', import.meta.url), true);\n`);
 put('bridge/bridge-actions.js', `// ${name}: the checks this owner offers to other agent sites. All of them live in owners/kit/bridge.js.\nimport { share } from '../../kit/bridge.js';\nexport const registerActions = actions => share(actions, '${id}', new URL('../', import.meta.url));\n`);

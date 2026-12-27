@@ -50,7 +50,7 @@ export function pageStreet() {
   put('power', [[14.5, 18.6], [18.6, 26]], 45, 'to a shed');
   put('fibre', [[4.1, -.6], [3.3, 2.2], [3.15, 11.5], [8, 12.4]], 35, 'to the house');
   const corner = 7 * PLOT.w;
-  street.lines.power.push({ path: [[corner + 3, -9], [corner + 5, 8], [corner + 4, 34]], depth_cm: 120, person: true, note: 'big cable' });
+  street.lines.power.push({ path: [[corner + .8, -9], [corner + 2.2, 8], [corner + 1.4, 34]], depth_cm: 120, person: true, note: 'big cable' });
   return street;
 }
 

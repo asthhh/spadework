@@ -23,5 +23,5 @@ export async function readPermit({ ask, tokens }, list, today, more = []) {
   if (problem) return { open: false, problem, rows: [] };
   const read = await Promise.all([...tokens, ...more].map(t => readAnswer(t, list)));
   const view = decide({ job: ask.job, shape: await fingerprint(ask), to: ask.to }, list.owners.map(o => o.id), read.filter(r => r.answer).map(r => r.answer), today);
-  return { ...view, ask, refused: read.filter(r => !r.answer).map(r => r.why), started: ask.from <= today };
+  return { ...view, ask, refused: read.filter(r => !r.answer).map(r => r.why) };
 }

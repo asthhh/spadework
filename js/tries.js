@@ -52,7 +52,7 @@ export class Tries {
     return words.broke.fake(name(row.owner));
   }
   async edit() {
-    const { S, file, owners, name, words } = this.page.tools, row = await this.#refused(), parts = S.tokens.get(`${row.owner} ${row.answer.n}`).split('.');
+    const { S, file, owners, name, words } = this.page.tools, row = await this.#refused(), parts = S.tokens.get(`${row.owner} ${row.answer.job} ${row.answer.n}`).split('.');
     const said = JSON.parse(new TextDecoder().decode(unb64(parts[1])));
     parts[1] = b64(new TextEncoder().encode(JSON.stringify({ ...said, answer: 'clear' })));
     await file(row.owner, await readAnswer(parts.join('.'), owners.list));

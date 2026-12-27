@@ -78,7 +78,9 @@
       "draw_job",
       "ask_owners",
       "move_job",
-      "start_digging"
+      "start_digging",
+      "check_permit",
+      "owners_here"
     ]
   }
 }

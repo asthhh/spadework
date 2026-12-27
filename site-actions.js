@@ -3,6 +3,7 @@
 // operation: the lock is worked out from the owners' signed answers.
 import { Page } from './js/page.js';
 import { readAnswer } from './contract/dig.js';
+import { SHARED } from './js/shared-actions.js';
 
 const NOTES = ['gas_answer', 'water_answer', 'power_answer', 'fibre_answer'];
 const none = { type: 'object', properties: {}, additionalProperties: false };
@@ -40,4 +41,4 @@ const ACTIONS = [
     inputSchema: { type: 'object', additionalProperties: false, required: ['expectedVersion'], properties: { expectedVersion: { type: 'integer', minimum: 0 } } },
     execute: ({ expectedVersion }) => Page.start(expectedVersion) },
 ];
-export function registerActions(actions) { ACTIONS.forEach(a => actions.register(a)); }
+export function registerActions(actions) { [...ACTIONS, ...SHARED].forEach(a => actions.register(a)); }

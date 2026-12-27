@@ -7,6 +7,7 @@ import { Owners } from './ask.js';
 import { Garden } from './garden.js';
 import { complete, holes, keepIn, KINDS, misfit, newId, place, cm, toAsk } from './job.js';
 import { Log } from './log.js';
+import { pack } from './pass.js';
 import { heading, shallower, shared, spares } from './moves.js';
 import { parse } from './parse.js';
 import { decide } from './permit.js';
@@ -77,7 +78,7 @@ function drawNext(p, way) {
   let parts;
   if (S.waiting.size) { const b = go(W.asking + '…', ''); b.disabled = true; parts = [b]; }
   else if (S.started) parts = [p.open ? go(W.stopIt, 'done') : line(W.why.withdrawn(), 'lead')];
-  else if (p.open) parts = [go(S.under ? W.hide : W.see, 'reveal', 'main go'), el('div', { className: 'pair' }, go(W.gate, 'gate', 'also'), go(W.start, 'start', 'also')), el('small', { textContent: W.openNote })];
+  else if (p.open) parts = [go(S.under ? W.hide : W.see, 'reveal', 'main go'), el('div', { className: 'pair' }, el('a', { className: 'also', target: '_blank', textContent: W.gate, href: S.pass || '#' }), go(W.start, 'start', 'also')), el('small', { textContent: W.openNote })];
   else if (wrong) parts = [line(W.misfit[wrong], 'lead')];
   else if (way?.visit) parts = [line(W.person(name(way.visit)), 'lead'), el('a', { href: owners.site(way.visit), target: '_blank', className: 'also', textContent: W.desk(name(way.visit)) })];
   else if (way && !way.silent) parts = [
@@ -100,7 +101,7 @@ function drawFacts() {
 function drawSlip(p) {
   const last = [...p.rows].map(r => r.answer).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1), a = last.find(x => x.answer !== 'clear') || last[0], box = $('#slip');
   if (!a) { box.replaceChildren(el('p', { textContent: W.logEmpty })); return; }
-  const ok = [...(a.ok || '')], lines = [[W.slip.owner, name(a.owner)], [W.slip.job, a.job], [W.slip.shape, a.shape], [W.slip.answer, W.says[a.answer]], ok.length && [W.slip.ok, W.of(ok.filter(c => c === '1').length, ok.length)], [W.slip.until, day(a.until)], [W.slip.n, a.n], [W.slip.by, W.by[a.by] || ''], [W.slip.sig, `${S.tokens.get(`${a.owner} ${a.n}`)?.split('.')[2].slice(0, 28)}… ${W.sigOk}`]];
+  const ok = [...(a.ok || '')], lines = [[W.slip.owner, name(a.owner)], [W.slip.job, a.job], [W.slip.shape, a.shape], [W.slip.answer, W.says[a.answer]], ok.length && [W.slip.ok, W.of(ok.filter(c => c === '1').length, ok.length)], [W.slip.until, day(a.until)], [W.slip.n, a.n], [W.slip.by, W.by[a.by] || ''], [W.slip.sig, `${S.tokens.get(`${a.owner} ${a.job} ${a.n}`)?.split('.')[2].slice(0, 28)}… ${W.sigOk}`]];
   box.replaceChildren(el('dl', {}, ...lines.filter(Boolean).flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])));
 }
 function drawLog(wrong = 0) {
@@ -117,7 +118,7 @@ function texts() {
   for (const n of document.querySelectorAll('[data-w]')) n.textContent = n.dataset.w.split('.').reduce((o, k) => o[k], W);
   $('#words').placeholder = W.sample; $('#words').rows = W.sample.length > 62 ? 3 : 2;
   $('.langs').replaceChildren(...Object.entries(LANGS).map(([code, text]) => { const b = el('button', { type: 'button', textContent: text, lang: code }); b.dataset.lang = code; b.setAttribute('aria-pressed', code === S.lang); return b; }));
-  $('#which').replaceChildren(...street.plots.map(p => el('option', { value: p.number, textContent: p.number, selected: p.number === S.yard.number })));
+  $('#which').replaceChildren(...street.plots.map(p => el('option', { value: p.number, textContent: p.number === 16 ? `16 (${W.bigCable})` : p.number, selected: p.number === S.yard.number })));
   $('#desks').replaceChildren(...owners.ids.map(id => { const a = el('a', { href: owners.site(id) }, el('b', { textContent: name(id) }), el('span', { textContent: W.deskLink })); a.style.setProperty('--c', `var(--${id})`); return el('li', {}, a); }));
 }
 
@@ -132,7 +133,7 @@ async function changed(note) {
 async function file(id, result) {
   S.waiting.delete(id); delete S.said[id];
   if (result.answer) {
-    const key = `${id} ${result.answer.n}`;
+    const key = `${id} ${result.answer.job} ${result.answer.n}`;
     if (!S.got.some(a => a.owner === id && a.job === result.answer.job && a.n === result.answer.n)) { S.version++; S.got.push(result.answer); log.add('said', [id, result.answer.answer], result.token); }
     S.tokens.set(key, result.token);
   } else if (result.why) log.add('refused', [id, result.why]);
@@ -141,7 +142,11 @@ async function file(id, result) {
   draw();
 }
 let wasOpen = false;
-function noteLock() { const p = sight(); if (p.open !== wasOpen) { wasOpen = p.open; log.add(p.open ? 'open' : 'shut', p.open ? [p.until] : []); } }
+async function noteLock() {
+  const p = sight();
+  if (p.open) { S.pass = `${base}gate.html#p=${await pack(question(), p.rows.map(r => S.tokens.get(`${r.owner} ${r.answer.job} ${r.answer.n}`)))}&l=${S.lang}`; draw(); }
+  if (p.open !== wasOpen) { wasOpen = p.open; log.add(p.open ? 'open' : 'shut', p.open ? [p.until] : []); }
+}
 
 export const Page = {
   // What an agent may know: the job, each owner's answer, the lock, and the ways out. Never a map.
@@ -171,6 +176,7 @@ export const Page = {
   async say(text) {
     const heard = parse(text, new Date(`${today()}T12:00:00`)), note = $('#say-note');
     note.className = '';
+    if (!(heard.job.kind && heard.job.depth_cm) && window.spadeworkAssistant?.ready) { note.textContent = W.handed; window.spadeworkAssistant.say(text); return { ok: true }; }
     if (!heard.job.kind) { note.textContent = W.unknown; note.className = 'ask'; return { ok: false, reason: 'kind' }; }
     if (!heard.job.depth_cm) { note.textContent = W.needDepth; note.className = 'ask'; return { ok: false, reason: 'depth' }; }
     const done = await Page.set(heard.job, heard.where);
@@ -185,8 +191,8 @@ export const Page = {
   },
   // Sends the outline, depth, tool and days to every owner on the town's list, and files what comes back.
   async ask() {
-    const wrong = misfit(S.job, S.yard);
-    if (wrong) return { ok: false, reason: W.misfit[wrong] };
+    const fits = Page.checkAsk();
+    if (!fits.ok) return fits;
     if (S.waiting.size) return { ok: false, reason: 'The owners are being asked right now.' };
     const moves = spares(S.job, S.yard), ask = question(moves), shape = await fingerprint(ask);
     S.shape = shape; S.asked = { shape, moves }; S.first ||= { ...S.job }; S.said = {}; S.waiting = new Set(owners.ids);
@@ -214,9 +220,15 @@ export const Page = {
     if (S.started) return { ok: false, reason: 'You have started already.' };
     if (!p.open) return { ok: false, reason: 'The spade is locked. Not every owner has said yes to this exact hole.' };
     if (version !== undefined && version !== S.version) return { ok: false, reason: 'The job changed since you looked. Read the state again.' };
-    return { ok: true, what: allOf(S.job), until: p.until, owners: p.rows.map(r => name(r.owner)) };
+    return { ok: true, details: { 'Job': allOf(S.job), 'Said yes': p.rows.map(r => name(r.owner)).join(', '), 'Until': day(p.until), 'First hole': 'With hand tools, whatever anyone says' }, until: p.until };
   },
-  start(version) { const c = Page.checkStart(version); if (!c.ok) return c; S.started = true; log.add('started', [], { job: S.job.id, shape: S.shape }); draw(); return { ok: true, digging: c.what, until: c.until }; },
+  checkAsk() {
+    const wrong = misfit(S.job, S.yard);
+    if (wrong) return { ok: false, reason: W.misfit[wrong] };
+    if (S.started) return { ok: false, reason: 'You are already digging.' };
+    return { ok: true, details: { 'Job': allOf(S.job), 'Days': days(S.job), 'Goes to': owners.ids.map(name).join(', ') } };
+  },
+  start(version) { const c = Page.checkStart(version); if (!c.ok) return c; S.started = true; log.add('started', [], { job: S.job.id, shape: S.shape }); draw(); return { ok: true, digging: allOf(S.job), until: c.until }; },
   done() { S.started = false; log.add('done'); draw(); return { ok: true }; },
   // Has any owner changed its mind? The page looks again by itself every few seconds.
   async refresh() {
@@ -259,7 +271,7 @@ async function start() {
   document.addEventListener('click', e => {
     const act = e.target.closest('[data-do]')?.dataset.do, lang = e.target.closest('[data-lang]')?.dataset.lang;
     if (lang) Page.language(lang);
-    if (act) ({ ask: Page.ask, take: () => Page.takePlace(0), shallow: Page.shallower, reveal: () => Page.reveal(), start: () => Page.start(), done: Page.done, turn: Page.turn, checkLog: Page.checkLog, saveLog: Page.saveLog, gate: () => Page.gate?.() })[act]?.();
+    if (act) ({ ask: Page.ask, take: () => Page.takePlace(0), shallow: Page.shallower, reveal: () => Page.reveal(), start: () => Page.start(), done: Page.done, turn: Page.turn, checkLog: Page.checkLog, saveLog: Page.saveLog })[act]?.();
   });
   $('#say').addEventListener('submit', e => { e.preventDefault(); Page.say($('#words').value.trim() || W.sample); });
   $('#words').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#say').requestSubmit(); } });
