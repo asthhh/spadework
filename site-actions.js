@@ -26,15 +26,16 @@ const ACTIONS = [
     execute: async (_, { slyData }) => { await filed(slyData); return withQuestion(Page.state()); } },
   { name: 'draw_job', effect: 'write', slyData: { reads: [], writes: ['dig_ask'] },
     description: 'Draw the job on the yard, or change the one that is there. Pass the visitor\'s own words, and only what they say. The page reads the words too: a depth, a number or a day in them wins over yours, and a depth that nobody said is refused. Every yes given before then counts for nothing, because it was for another hole. Returns the job, or ok false with the reason.',
-    inputSchema: { type: 'object', additionalProperties: false, required: ['words'], properties: {
+    // Loose on purpose: the words count, and the page puts every number into its range. A strict schema only made a small
+    // model ask the visitor for what it had already been told.
+    inputSchema: { type: 'object', required: ['words'], properties: {
       words: { type: 'string', maxLength: 2000, description: 'What the visitor said about the job, word for word.' },
       kind: { type: 'string', enum: ['posts', 'tree', 'trench', 'pond', 'hole'], description: 'posts is a row of fence posts. hole is any other rectangular hole.' },
-      count: { type: 'integer', minimum: 1, maximum: 24, description: 'posts only: how many.' }, gap_m: { type: 'number', minimum: 0.6, maximum: 6, description: 'posts only: metres between them.' },
-      length_m: { type: 'number', minimum: 0.2, maximum: 25 }, width_m: { type: 'number', minimum: 0.15, maximum: 12 },
-      depth_cm: { type: 'integer', minimum: 5, maximum: 600 }, tool: { type: 'string', enum: ['hand', 'machine'] },
-      from: { type: 'string', format: 'date' }, to: { type: 'string', format: 'date' },
+      count: { type: 'number', description: 'posts only: how many.' }, gap_m: { type: 'number', description: 'posts only: metres between them.' }, length_m: { type: 'number' }, width_m: { type: 'number' }, depth_cm: { type: 'number' },
+      tool: { type: 'string', enum: ['hand', 'machine'] },
+      from: { type: 'string', description: 'First day, only as YYYY-MM-DD. Leave it out for words such as "this weekend" or "tomorrow": the page knows them.' }, to: { type: 'string', description: 'Last day, the same way.' },
       where: { type: 'string', enum: ['left', 'right', 'front', 'back'], description: 'Side of the yard, seen from the street.' },
-      x: { type: 'number', description: 'Metres from the left border to the middle of the job.' }, y: { type: 'number', description: 'Metres from the street border to the middle of the job.' }, turn: { type: 'integer', minimum: 0, maximum: 179, description: 'Degrees. 0 runs along the street, 90 away from it.' } } },
+      x: { type: 'number', description: 'Metres from the left border to the middle of the job.' }, y: { type: 'number', description: 'Metres from the street border to the middle of the job.' }, turn: { type: 'number', description: 'Degrees. 0 runs along the street, 90 away from it.' } } },
     execute: async ({ words, ...part }) => withQuestion(await Page.draw(words, part)) },
   { name: 'ask_owners', effect: 'irreversible', inputSchema: none, slyData: { reads: [], writes: ['dig_ask'] },
     description: 'Send the exact outline, depth, tool and days of the job that is drawn to every owner on the town\'s list, and file their signed answers. The browser shows the visitor what will be sent and asks them first. Returns each answer, the lock, and ways out of a no.',

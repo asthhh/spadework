@@ -8,7 +8,9 @@ const given = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== 
 // words: the visitor's own. part: what the agent made of them. job: the one that is drawn. deep: did the visitor ever say
 // how deep it goes? Gives {part, where, words_win} for the drawing, or {reason} for the agent.
 export function heard(words, part, job, deep, now = new Date()) {
-  const { where, ...told } = given(part), { job: said, where: side } = parse(String(words), now), kind = told.kind || said.kind, other = Boolean(kind) && kind !== job.kind;
+  const { where, ...told } = given(part);
+  for (const k of ['from', 'to']) if (!/^\d{4}-\d\d-\d\d$/.test(told[k])) delete told[k];   // "this weekend" is for the page to work out
+  const { job: said, where: side } = parse(String(words), now), kind = told.kind || said.kind, other = Boolean(kind) && kind !== job.kind;
   if (!kind && !deep) return { reason: 'The visitor has not said what to dig: posts, a tree, a trench, a pond or a hole. Ask that.' };
   if (!said.depth_cm && (other || !deep || (told.depth_cm && told.depth_cm !== job.depth_cm))) return { reason: 'The visitor\'s words hold no depth. Ask how deep, in centimetres. Never choose it.' };
   const { kind: _, tool, ...numbers } = said, spot = told.x !== undefined || told.y !== undefined;
