@@ -60,6 +60,7 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
+      AssistantMount.carryHole(booted.engine);
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
@@ -85,6 +86,25 @@ export class AssistantMount {
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /**
+   * Start every message with the exact hole that is drawn, as private data. A model may call
+   * an owner's desk in the same step as read_yard, and that desk then needs the hole at once.
+   *
+   * :param engine: The runtime's engine. It copies slyData into each message.
+   */
+  static carryHole(engine) {
+    let kept = engine.slyData;
+    Object.defineProperty(engine, "slyData", {
+      get() {
+        kept.dig_ask = Page.question();
+        return kept;
+      },
+      set(value) {
+        kept = value;
+      },
+    });
   }
 
   /**
