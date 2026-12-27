@@ -80,6 +80,7 @@ test('an owner\'s site goes out without its map and its key', () => {
 });
 
 test('the lent model: only for this site, only so many a day, and plain words when the day is used up', async () => {
+  assert.equal(/LENT_MODEL = "(.+)"/.exec(read('site.js'))[1].toLowerCase(), /MODELS = "(\S+)/.exec(read('model/wrangler.toml'))[1].split('/').pop(), 'the page names the model that the server lends');
   const { default: model } = await import('../model/worker.js'), DB = d1(), asked = [], env = { DB, MODELS: 'm n', SITES: 'https://a.example https://b.example', PER_DAY: '3', AI: { run: async (name, body) => { assert.equal(name, 'm', 'a model that is not on the list is not used'); asked.push(body); if (body.messages[0].content === 'full') throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); return { choices: [] }; } } };
   const send = (body, from = 'https://b.example', ip = '1.1.1.1') => model.fetch(new Request('https://model.example/v1/chat/completions', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { Origin: from, 'CF-Connecting-IP': ip, Authorization: 'Bearer visitor-key' } }), env), hello = { messages: [{ role: 'user', content: 'hello' }], max_tokens: 9e9, model: 'expensive' };
   assert.equal((await send(hello, 'https://evil.example')).status, 403); assert.equal((await send('{')).status, 400); assert.equal((await send({ messages: [{ role: 'user', content: 'x'.repeat(2e5) }] })).status, 413); assert.equal(asked.length, 0);
@@ -87,4 +88,16 @@ test('the lent model: only for this site, only so many a day, and plain words wh
   await send(hello); await send(hello); const late = await send(hello); assert.equal(late.status, 429); assert.match(late.headers.get('Content-Type'), /^text\/plain/); assert.match(await late.text(), /add your own AI key/); assert.equal(asked.length, 3);
   assert.equal((await send(hello, undefined, '2.2.2.2')).status, 200, 'another visitor still can'); assert.equal((await send({ messages: [{ role: 'user', content: 'full' }] }, undefined, '3.3.3.3')).status, 429);
   assert.ok(!JSON.stringify(DB.db.prepare('SELECT * FROM used').all()).includes('1.1.1.1'), 'addresses are not kept');
+});
+
+test('the lent model: a retired one is replaced, and one that thinks but says nothing is asked again', async () => {
+  const { default: model } = await import('../model/worker.js'), asked = [], sse = (...events) => new Blob([events.map(e => `data: ${typeof e === 'string' ? e : JSON.stringify(e)}\n\n`).join('')]).stream(), part = delta => ({ choices: [{ index: 0, delta }] });
+  let plan; const env = { DB: d1(), MODELS: 'old new', SITES: 'https://a.example', PER_DAY: '99', AI: { run: async (name, body) => { asked.push({ name, ...body }); return plan(name, body); } } };
+  const send = async messages => { asked.length = 0; const r = await model.fetch(new Request('https://model.example/v1/chat/completions', { method: 'POST', body: JSON.stringify({ messages, stream: true }), headers: { Origin: 'https://a.example', 'CF-Connecting-IP': '1.1.1.1' } }), env); return { status: r.status, text: await r.text() }; };
+  const said = text => [...text.matchAll(/^data: (\{.*\})$/gm)].map(m => JSON.parse(m[1]).choices[0].delta), talk = [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }, { role: 'assistant', content: null, tool_calls: [{ id: 'c', type: 'function', function: { name: 'f', arguments: '{}' } }] }, { role: 'tool', tool_call_id: 'c', content: '{}' }];
+  plan = name => { if (name === 'old') throw new Error('5028: old was deprecated'); return sse(part({ reasoning_content: 'hm' }), part({ content: 'Hello' }), '[DONE]'); };
+  let r = await send(talk); assert.deepEqual(asked.map(a => a.name), ['old', 'new']); assert.deepEqual(asked[1].messages.map(m => m.content), ['hi', '', '{}']); assert.equal(said(r.text).map(d => d.content || '').join(''), 'Hello'); assert.equal(r.text.match(/\[DONE\]/g).length, 1);
+  plan = (_, body) => body.stream ? sse(part({ reasoning_content: 'I should look.' }), part({ content: '' }), '[DONE]') : { choices: [{ message: { content: '', tool_calls: [{ id: 'd', type: 'function', function: { name: 'look', arguments: '{}' } }] } }] };
+  r = await send(talk); assert.equal(asked.length, 2); assert.equal(asked[1].chat_template_kwargs.enable_thinking, false); assert.equal(said(r.text).at(-1).tool_calls[0].function.name, 'look'); assert.ok(r.text.trimEnd().endsWith('[DONE]'));
+  plan = () => { throw new Error('busy'); }; r = await send(talk); assert.equal(r.status, 502); assert.match(r.text, /\(busy\)/);
 });

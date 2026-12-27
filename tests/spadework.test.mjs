@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { askProblem, b64, fingerprint, holesOf, newKeys, readAnswer, sign, unb64 } from '../contract/dig.js';
+import { heard } from '../js/heard.js';
 import { complete, KINDS, misfit, newId, place, toAsk } from '../js/job.js';
 import { Log } from '../js/log.js';
 import { shallower, shared, spares } from '../js/moves.js';
@@ -187,6 +188,8 @@ test('plain descriptions in three languages, and no guessing', () => {
   for (const t of [WORDS.en.sample, WORDS.ru.sample, WORDS.kk.sample, 'Eight fence posts on the left, 0.8 m deep, with a spade on Saturday and Sunday', 'забор слева, восемь столбов глубиной 0,8 м, вручную в субботу и воскресенье']) { const h = parse(t, now); assert.deepEqual({ ...h.job }, want, t); assert.equal(h.where, 'left', t); assert.deepEqual(h.missing, [], t); }
   assert.deepEqual(parse('plant an apple tree in the back yard', now).missing, ['depth_cm', 'from']); assert.deepEqual(parse('I want a gazebo', now).missing, ['kind', 'depth_cm', 'from']);
   assert.deepEqual(parse('a pond 3 by 2 m at the back, 60 cm deep, with a mini digger tomorrow', now).job, { kind: 'pond', depth_cm: 60, length_m: 3, width_m: 2, tool: 'machine', from: '2026-12-28', to: '2026-12-28' });
+  for (const [t, cm] of [['a post hole 3 feet deep', 91], ['a trench 18 inches deep', 46], ['алдыңғы жақта тереңдігі 50 см траншея', 50]]) assert.equal(parse(t, now).job.depth_cm, cm, t);
+  assert.equal(parse('a mailbox post by the street, 2 ft deep', now).job.count, 1); assert.equal(parse('алдыңғы жақта траншея', now).where, 'front');
 });
 test('an owner\'s table is read as QGIS writes it, and bad rows are named', () => {
   const { lines, problems } = readLines('wkt,depth_cm,note\r\n"LINESTRING (76.9 43.2, 76.91 43.2)",80,"a ""main"" pipe"\r\n"MULTILINESTRING ((1 2,3 4),(5 6,7 8))",60,\r\nPOINT(1 2),60,\r\n"LINESTRING(1 2,3 4)",,\r\n');
@@ -205,3 +208,15 @@ test('the three languages say the same things', () => {
   for (const l of ['ru', 'kk']) assert.deepEqual(keys(WORDS[l]), keys(WORDS.en));
 });
 test('the files an owner publishes for the page hold no line', () => { const text = read('town/owners.json') + read('town/street.json'); assert.doesNotMatch(text, /LINESTRING|branch|depth/); assert.equal(holesOf(toAsk(fence(garden(12)), garden(12))).length, 8); assert.ok(unb64('AAAA')); });
+
+test('an agent cannot make up a depth, and what was said wins over what it heard', () => {
+  const now = new Date('2026-12-27T12:00:00'), job = { kind: 'posts', depth_cm: 80, count: 8 }, words = 'Eight fence posts along the left side, 80 cm deep, by hand, this weekend';
+  const right = heard(words, { kind: 'posts', count: 8, depth_cm: 80, from: '2027-01-02', to: '2027-01-03', where: 'left' }, job, false, now); assert.deepEqual(right.words_win, []);
+  const wrong = heard(words, { kind: 'posts', count: 5, depth_cm: 40, from: '2026-12-27', to: '2026-12-28' }, job, false, now);
+  assert.deepEqual(wrong.part, right.part); assert.equal(wrong.where, 'left'); assert.deepEqual(wrong.words_win.sort(), ['count', 'depth_cm', 'from', 'to']);
+  assert.match(heard('a trench on the right next Monday', { kind: 'trench', depth_cm: 60 }, job, true, now).reason, /how deep/);
+  assert.match(heard('ten posts', { count: 10 }, job, false, now).reason, /how deep/, 'the depth of the page\'s own example is not the visitor\'s');
+  assert.match(heard('make it work', { depth_cm: 30 }, job, true, now).reason, /how deep/); assert.match(heard('I want to dig', {}, job, false, now).reason, /what to dig/);
+  assert.deepEqual(heard('make it ten posts', { count: 10 }, job, true, now).part, { count: 10, kind: 'posts' }); assert.deepEqual(heard('move it to Friday', {}, job, true, now).part, { from: '2027-01-01', to: '2027-01-01' });
+  const spot = heard('a tree 2 m from the left border, 60 cm deep', { kind: 'tree', x: 2, y: 5 }, job, false, now); assert.equal(spot.where, ''); assert.equal(spot.part.x, 2);
+});

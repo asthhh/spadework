@@ -1,0 +1,17 @@
+// What an agent passes on is held against what the visitor said. The page reads the same words itself, without a model.
+// A depth, a number or a day that was said wins over the agent's, and a depth that nobody said is not accepted.
+// So "job_clerk cannot choose a depth" is a rule of the page, not a wish in a prompt.
+import { parse } from './parse.js';
+
+const given = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+
+// words: the visitor's own. part: what the agent made of them. job: the one that is drawn. deep: did the visitor ever say
+// how deep it goes? Gives {part, where, words_win} for the drawing, or {reason} for the agent.
+export function heard(words, part, job, deep, now = new Date()) {
+  const { where, ...told } = given(part), { job: said, where: side } = parse(String(words), now), kind = told.kind || said.kind, other = Boolean(kind) && kind !== job.kind;
+  if (!kind && !deep) return { reason: 'The visitor has not said what to dig: posts, a tree, a trench, a pond or a hole. Ask that.' };
+  if (!said.depth_cm && (other || !deep || (told.depth_cm && told.depth_cm !== job.depth_cm))) return { reason: 'The visitor\'s words hold no depth. Ask how deep, in centimetres. Never choose it.' };
+  const { kind: _, tool, ...numbers } = said, spot = told.x !== undefined || told.y !== undefined;
+  const words_win = Object.keys(numbers).filter(k => told[k] !== undefined && told[k] !== numbers[k]);
+  return { part: given({ tool, ...told, ...numbers, kind }), where: where || (spot ? '' : side), words_win };
+}

@@ -42,7 +42,7 @@ export class AssistantMount {
    * The model that model/worker.js runs for visitors without a key. model/wrangler.toml
    * picks it. The network file names another one, for visitors with their own key.
    */
-  static LENT_MODEL = "GLM-4.7-Flash";
+  static LENT_MODEL = "gpt-oss-20b";
 
   /**
    * Boot the runtime and report the result in the status line.

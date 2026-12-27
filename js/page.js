@@ -6,6 +6,7 @@ import { plusDays } from '../owners/kit/answer.js';
 import { Owners } from './ask.js';
 import { Garden } from './garden.js';
 import { complete, holes, keepIn, KINDS, misfit, newId, place, cm, toAsk } from './job.js';
+import { heard } from './heard.js';
 import { Log } from './log.js';
 import { pack } from './pass.js';
 import { heading, shallower, shared, spares } from './moves.js';
@@ -22,7 +23,7 @@ const $ = s => document.querySelector(s), base = new URL('../', import.meta.url)
 // The owners answer from their own servers. ?owners=here practises with copies of the four in this browser instead.
 const HERE = new URLSearchParams(location.search).get('owners') === 'here', townList = `town/owners${HERE ? '-here' : ''}.json`;
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return n; };
-const S = { lang: 'en', got: [], tokens: new Map(), said: {}, waiting: new Set(), shape: '', asked: null, first: null, days: 0, started: false, under: null, version: 0, touched: 0 };
+const S = { lang: 'en', got: [], tokens: new Map(), said: {}, waiting: new Set(), shape: '', asked: null, first: null, days: 0, started: false, under: null, version: 0, touched: 0, deep: false };
 let W = WORDS.en, garden, owners, street, tries;
 const log = new Log(() => drawLog());
 
@@ -70,10 +71,12 @@ function draw() {
   drawNext(p, way);
   drawFacts(); drawSlip(p); tries.draw(W);
 }
+const whyOf = r => S.waiting.has(r.owner) ? 'wait' : S.said[r.owner]?.refused || (r.why === 'silent' && !S.asked ? 'new' : r.why);
+const tells = r => W.why[whyOf(r)](r.answer ? day(r.answer.until) : '');
 function row(r) {
-  const refused = S.said[r.owner]?.refused, why = S.waiting.has(r.owner) ? 'wait' : refused || (r.why === 'silent' && !S.asked ? 'new' : r.why);
+  const why = whyOf(r);
   const li = el('li', { className: `${r.owner} ${r.open ? 'yes' : why === 'wait' ? 'wait' : why === 'new' || why === 'moved' ? '' : 'no'}` });
-  li.append(padlock(r.owner), el('b', { textContent: name(r.owner) }), el('span', { textContent: W.why[why](r.answer ? day(r.answer.until) : '') }));
+  li.append(padlock(r.owner), el('b', { textContent: name(r.owner) }), el('span', { textContent: tells(r) }));
   return li;
 }
 function drawNext(p, way) {
@@ -130,6 +133,13 @@ function texts() {
   $('#desks').replaceChildren(...owners.ids.map(id => { const a = el('a', { href: owners.desk(id, S.job.id, S.lang), target: '_blank' }, el('b', { textContent: name(id) }), el('span', { textContent: W.deskLink })); a.style.setProperty('--c', `var(--${id})`); return el('li', {}, a); }));
 }
 
+// The whole page in a few sentences, for agents. A small model passes these on better than it reads a table.
+function inShort(p, way) {
+  const no = S.asked ? p.rows.filter(r => !r.open).map(r => `${name(r.owner)}: ${tells(r)}`) : [];
+  return [`${what(S.job)}, ${W.deep(S.job.depth_cm)}, ${W[S.job.tool]}, ${days(S.job)}.`, `${S.started ? W.started : p.open ? W.unlocked(day(p.until)) : W.locked}.`, S.asked ? W.yes(p.rows.length - no.length, p.rows.length) : W.none, ...no,
+    way?.move ? W.fits(metres(way.move), wayOf(way.move)) : '', way?.depth_cm ? `${W.shallow(way.depth_cm)}.` : '', way && !way.move && !way.silent && !way.visit ? W.noPlace : ''].filter(Boolean).join(' ');
+}
+
 // ---- operations: buttons and agents call these ------------------------------------------------------------------------
 async function changed(note) {
   S.version++; S.touched = Date.now(); S.shape = ''; if (S.under) Page.reveal(false);
@@ -161,10 +171,10 @@ export const Page = {
   state() {
     const p = sight(), way = plan(), j = S.job;
     return {
-      lock: p.open ? 'open' : 'locked', open_until: p.until, digging: S.started, version: S.version, today: today(),
+      in_short: inShort(p, way), lock: p.open ? 'open' : 'locked', open_until: p.until, digging: S.started, version: S.version, today: today(), weekday: new Date(`${today()}T12:00:00Z`).toLocaleDateString('en', { weekday: 'long', timeZone: 'UTC' }),
       job: { ...j, note: 'x and y are metres from the front left corner of the yard, y away from the street' }, fits: misfit(j, S.yard) || 'yes',
       yard: { number: S.yard.number, width_m: S.yard.w, length_m: S.yard.d, house: S.yard.house, trees: S.yard.trees },
-      owners: p.rows.map(r => ({ id: r.owner, name: name(r.owner), says_yes: r.open, state: !S.asked && r.why === 'silent' ? 'not asked' : S.said[r.owner]?.refused || r.why || 'clear', until: r.answer?.until ?? null })),
+      owners: p.rows.map(r => ({ id: r.owner, name: name(r.owner), says_yes: r.open, state: !S.asked && r.why === 'silent' ? 'not asked' : S.said[r.owner]?.refused || r.why || 'clear', until: r.answer?.until ?? null, site: owners.site(r.owner) })),
       ways_out: way ? { places_all_owners_accept: (way.places || []).slice(0, 8).map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), metres_to_nearest_tree: treeGap(m) })), or_no_deeper_than_cm: way.depth_cm ?? null, waiting_for_a_person_of: way.visit ?? null, no_answer_from: way.silent ?? [] } : null,
     };
   },
@@ -175,19 +185,27 @@ export const Page = {
     if (part.kind && !KINDS[part.kind]) return { ok: false, reason: `Known jobs: ${Object.keys(KINDS).join(', ')}.` };
     const fresh = part.kind && part.kind !== S.job.kind, next = complete(part, S.job);
     if (next.to < today()) return { ok: false, reason: `Today is ${today()}. Choose days from today on.` };
+    if (part.depth_cm) S.deep = true;
     S.job = { ...keepIn(where ? place({ ...next }, S.yard, where) : fresh && part.x === undefined ? place(next, S.yard, next.kind === 'posts' ? 'left' : 'back') : next, S.yard), id: fresh ? newId() : S.job.id };
     if (fresh) forget();
     await changed(['drew', [], { ...S.job }]);
     const wrong = misfit(S.job, S.yard);
     return wrong ? { ok: false, reason: W.misfit[wrong], job: S.job } : { ok: true, job: S.job, next: 'Ask the owners. Nothing is allowed yet.' };
   },
+  // The same for an agent. The page reads the visitor's words too: what was said wins, and nobody makes up a depth.
+  async draw(words, part) {
+    const h = heard(words, part, S.job, S.deep, new Date(`${today()}T12:00:00`));
+    if (h.reason) return { ok: false, reason: h.reason };
+    const done = await Page.set(h.part, h.where);
+    return h.words_win.length ? { ...done, taken_from_the_words: h.words_win } : done;
+  },
   async say(text) {
-    const heard = parse(text, new Date(`${today()}T12:00:00`)), note = $('#say-note');
+    const read = parse(text, new Date(`${today()}T12:00:00`)), note = $('#say-note');
     note.className = '';
-    if (!(heard.job.kind && heard.job.depth_cm) && window.spadeworkAssistant?.ready) { note.textContent = W.handed; window.spadeworkAssistant.say(text); return { ok: true }; }
-    if (!heard.job.kind) { note.textContent = W.unknown; note.className = 'ask'; return { ok: false, reason: 'kind' }; }
-    if (!heard.job.depth_cm) { note.textContent = W.needDepth; note.className = 'ask'; return { ok: false, reason: 'depth' }; }
-    const done = await Page.set(heard.job, heard.where);
+    if (!(read.job.kind && read.job.depth_cm) && window.spadeworkAssistant?.ready) { note.textContent = W.handed; window.spadeworkAssistant.say(text); return { ok: true }; }
+    if (!read.job.kind) { note.textContent = W.unknown; note.className = 'ask'; return { ok: false, reason: 'kind' }; }
+    if (!read.job.depth_cm) { note.textContent = W.needDepth; note.className = 'ask'; return { ok: false, reason: 'depth' }; }
+    const done = await Page.set(read.job, read.where);
     note.textContent = done.ok ? W.drawn : done.reason; note.className = done.ok ? '' : 'ask';
     return done;
   },
@@ -223,7 +241,8 @@ export const Page = {
     return { ok: true, job: S.job, next: 'Ask the owners again. The old answers were for the old holes.' };
   },
   async takePlace(i = 0) { const moved = await Page.goTo(i); return moved.ok ? Page.ask() : moved; },
-  async shallower() { const d = plan()?.depth_cm; if (!d) return { ok: false, reason: 'No depth suits all owners here.' }; S.job.depth_cm = d; await changed(['drew', [], { ...S.job }]); return Page.ask(); },
+  async goShallow() { const d = plan()?.depth_cm; if (!d) return { ok: false, reason: 'No depth suits all owners here.' }; S.job.depth_cm = d; await changed(['drew', [], { ...S.job }]); return { ok: true, job: S.job, next: 'Ask the owners again. The old answers were for the deeper holes.' }; },
+  async shallower() { const done = await Page.goShallow(); return done.ok ? Page.ask() : done; },
   async nudge(dx, dy) { S.job = keepIn({ ...S.job, x: S.job.x + dx, y: S.job.y + dy }, S.yard); await changed(['moved']); noteLock(); return { ok: true }; },
   async turn() { S.job = keepIn({ ...S.job, turn: (S.job.turn + 45) % 180 }, S.yard); await changed(['moved']); noteLock(); return { ok: true }; },
   // Only an open lock lets anyone start, and only for the hole the caller saw.
