@@ -74,8 +74,10 @@ The question and the notes, packed into the part of a link after `#`. Whoever op
 
 ## An owner's server
 
-`POST <owner>/ask` with a question gives the note. `POST <owner>/latest` with `{"job": "…"}` gives the newest one. `GET <owner>/key` gives the public key. Two servers speak it: [`owners/kit/server`](../owners/kit/server) (Cloudflare Workers and D1) and [`owners/kit/server-cs`](../owners/kit/server-cs) (C# and SQLite). To check a third:
+`POST <owner>/ask` with a question gives the note. `POST <owner>/latest` with `{"job": "…"}` gives the newest one. `GET <owner>/key` gives the public key. The owner's own staff also have `POST <owner>/say` with `{"job": "…", "answer": "clear"}` or `"withdrawn"`, which wants their desk code. Two servers speak it: [`owners/kit/server`](../owners/kit/server) (Cloudflare Workers and D1) and [`owners/kit/server-cs`](../owners/kit/server-cs) (C# and SQLite). To check a third:
 
 ```
 node contract/check-owner.mjs https://your-server.example/gas/
 ```
+
+A job number is all an owner learns about who asks. This page makes it from six characters that belong to the browser and three for the job, and the practice owners use the first part to keep visitors apart.

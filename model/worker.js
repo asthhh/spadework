@@ -5,9 +5,10 @@
 // address and the date, and yesterday's counts are deleted.
 const say = (text, status) => new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 const USED = "Today's free questions on this site are used up. To go on, add your own AI key in AI model settings. The page above needs no AI.";
-const LIMIT = { chars: 120000, messages: 120, tools: 40, answer: 2000 };
-// Small models think long before a simple step, and can spend the whole answer on it. For these jobs they do not need to.
-const CALM = { 'gpt-oss': { reasoning_effort: 'low' }, '': { chat_template_kwargs: { enable_thinking: false } } };
+const LIMIT = { chars: 120000, messages: 120, tools: 40, answer: 4000 };
+// Without thinking the default model went round in circles with twelve tools at hand, so it thinks. A request may say
+// "think": false to try it the other way.
+const thinking = (model, on) => model.includes('gpt-oss') ? { reasoning_effort: on ? 'medium' : 'low' } : { chat_template_kwargs: { enable_thinking: on } };
 
 export default {
   async fetch(request, env) {
@@ -34,7 +35,7 @@ async function answer(request, env) {
   const model = models.includes(body.model) ? body.model : models[0];
   try {
     const said = await env.AI.run(model, {
-      ...Object.entries(CALM).find(([name]) => model.includes(name))[1], messages, ...(tools?.length ? { tools, tool_choice: 'auto' } : {}), stream: body.stream === true,
+      ...thinking(model, body.think !== false), messages, ...(tools?.length ? { tools, tool_choice: 'auto' } : {}), stream: body.stream === true,
       max_tokens: Math.min(Number(body.max_tokens) || LIMIT.answer, LIMIT.answer), temperature: Math.min(Math.max(Number(body.temperature ?? .2), 0), 1),
     });
     return body.stream === true ? new Response(said, { headers: { 'Content-Type': 'text/event-stream' } }) : Response.json(said);

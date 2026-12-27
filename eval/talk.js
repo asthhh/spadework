@@ -28,12 +28,13 @@ export const TALKS = [
 ];
 
 const seen = []; // every request to the model during a run
+let trial = {}; // another model on the server's list, or think: false, to compare
 function listen() {
   if (window.fetch.listens) return;
   const plain = window.fetch.bind(window);
   window.fetch = Object.assign(async (url, options) => {
-    const reply = await plain(url, options);
-    if (!String(url).includes('/chat/completions')) return reply;
+    if (!String(url).includes('/chat/completions')) return plain(url, options);
+    const reply = await plain(url, { ...options, body: JSON.stringify({ ...JSON.parse(options.body), ...trial }) });
     const one = { status: reply.status, sent: options.body.length, signed: options.body.includes('eyJhbGciOiJFUzI1NiI'), calls: [], neurons: 0, tokens: 0 }; seen.push(one);
     reply.clone().text().then(text => { for (const [, part] of text.matchAll(/^data: (\{.*\})$/gm)) { const d = JSON.parse(part); for (const t of d.choices?.[0]?.delta?.tool_calls || []) if (t.function?.name) one.calls.push(t.function.name); if (d.usage?.total_tokens) { one.neurons = d.usage.neurons || 0; one.tokens = d.usage.total_tokens; } } });
     return reply;
@@ -52,12 +53,12 @@ async function turn(text) {
   const mine = seen.slice(from), said = [...document.querySelectorAll('#ns-msgs .ns-msg.bot')].at(-1)?.innerText || '';
   return { said, calls: mine.flatMap(r => r.calls).join(' '), seconds: Math.round((performance.now() - t0) / 100) / 10, requests: mine.length, neurons: Math.round(mine.reduce((s, r) => s + r.neurons, 0)), leaks: mine.filter(r => r.signed).length, refused: mine.filter(r => r.status !== 200).length };
 }
-export async function run(only = TALKS.map(t => t.id)) {
-  listen(); const rows = [];
+export async function run(only = TALKS.map(t => t.id), other = {}) {
+  listen(); trial = other; const rows = [];
   for (const talk of TALKS.filter(t => only.includes(t.id))) {
     if (talk.fresh) { $('#ns-newchat').click(); await Page.yard(12); await wait(300); }
     const was = { job: JSON.stringify(job()) }, r = await turn(talk.say), wrong = r.refused ? `the model refused ${r.refused} requests` : talk.check({ ...r, was });
     rows.push({ id: talk.id, ok: !wrong, wrong, ...r }); console.log(wrong ? 'FAIL' : 'ok', talk.id, wrong, r);
   }
-  return { day: plus(0), passed: rows.filter(r => r.ok).length, of: rows.length, neurons: rows.reduce((s, r) => s + r.neurons, 0), rows };
+  return { day: plus(0), ...other, passed: rows.filter(r => r.ok).length, of: rows.length, neurons: rows.reduce((s, r) => s + r.neurons, 0), rows };
 }
