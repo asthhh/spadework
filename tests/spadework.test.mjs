@@ -193,6 +193,13 @@ test('an owner\'s table is read as QGIS writes it, and bad rows are named', () =
   assert.equal(lines.length, 3); assert.equal(lines[0].note, 'a "main" pipe'); assert.deepEqual(problems.map(p => p.slice(0, 5)), ['Row 4', 'Row 5']);
   assert.throws(() => readLines('a,b\n1,2'));
 });
+test('the examples in the contract still hold', async () => {
+  for (const e of json('contract/examples.json')) {
+    assert.equal(askProblem(e.ask), ''); assert.equal(await fingerprint(e.ask), e.shape, e.what);
+    for (const id of IDS) { const said = await office(id).ask(e.ask); for (const f of ['answer', 'ok', 'until', 'max_depth_cm']) assert.equal(said[f], e.answers[id][f], `${e.what}: ${id} ${f}`); }
+    assert.equal((await readAnswer(e.answers.gas.token, list)).answer.shape, e.shape);
+  }
+});
 test('the three languages say the same things', () => {
   const keys = o => Object.entries(o).flatMap(([k, v]) => v && typeof v === 'object' ? keys(v).map(x => `${k}.${x}`) : [k]).sort();
   for (const l of ['ru', 'kk']) assert.deepEqual(keys(WORDS[l]), keys(WORDS.en));

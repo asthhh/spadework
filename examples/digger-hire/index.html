@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An example shop: no keys without a permit</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: Overpass; src: url(../../fonts/overpass-latin.woff2) format('woff2'); font-weight: 100 900; }
+body { margin: 0; font: 400 1.1rem/1.45 Overpass, sans-serif; color: #2a1b12; background: #ffd200; }
+main { max-width: 44rem; margin: 0 auto; padding: 2rem 1.3rem 4rem; } h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1; margin: 0 0 .8rem; letter-spacing: -.02em; } p { margin: 0 0 1rem; }
+textarea { width: 100%; box-sizing: border-box; min-height: 6rem; border: 2px solid #2a1b12; border-radius: 6px; padding: .7rem; font: 400 .95rem/1.4 ui-monospace, Consolas, monospace; } button { margin-top: .7rem; border: 0; border-radius: 6px; background: #2a1b12; color: #fff; font: 700 1.1rem Overpass, sans-serif; padding: .75rem 1.3rem .65rem; cursor: pointer; }
+#desk { margin-top: 1.4rem; background: #fff; border-radius: 6px; padding: 1.1rem 1.3rem; } #desk h2 { margin: 0 0 .3rem; font-size: 1.7rem; } #desk.yes h2 { color: #2f7d32; } #desk.no h2 { color: #b3261e; } #desk ul { margin: .5rem 0 0; padding-left: 1.1rem; } a { color: inherit; }
+pre { background: #fff8; padding: .9rem; border-radius: 6px; overflow: auto; font: 400 .9rem/1.5 ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Want a digger? Show us your permit first.</h1>
+  <p>An invented shop. It shows how another site can use Spadework: before it hands over the keys, it asks Spadework whether the permit is still good today.</p>
+  <label for="permit"><b>Permit link</b></label>
+  <textarea id="permit" placeholder="Unlock the spade on the main page, open Permit for the gate, and paste its link here"></textarea>
+  <button id="ask" type="button">Check it</button>
+  <div id="desk" role="status" hidden></div>
+  <p style="margin-top:2rem">The whole check, for any site:</p>
+  <pre><code>const line = new ActionBridgeClient('https://asthhh.github.io/spadework/bridge/action-bridge.html');
+await line.connect();
+const said = await line.request('execute',
+  { name: 'check_permit', args: { permit: link }, requestId: crypto.randomUUID() });
+if (said.state === 'open') handOverTheKeys();</code></pre>
+  <p><a href="../../">Back to the yard</a></p>
+</main>
+<script type="module">
+import { ActionBridgeClient } from '../../runtime/action-transport.js';
+const desk = document.querySelector('#desk'), show = (cls, title, text, list = []) => { desk.hidden = false; desk.className = cls; const h = document.createElement('h2'), p = document.createElement('p'), ul = document.createElement('ul'); h.textContent = title; p.textContent = text; ul.append(...list.map(t => Object.assign(document.createElement('li'), { textContent: t }))); desk.replaceChildren(h, p, ...(list.length ? [ul] : [])); };
+document.querySelector('#ask').onclick = async () => {
+  const line = new ActionBridgeClient(new URL('../../bridge/action-bridge.html', location.href).href);
+  try {
+    await line.connect();
+    const said = await line.request('execute', { name: 'check_permit', args: { permit: document.querySelector('#permit').value.trim() || 'nothing' }, requestId: crypto.randomUUID() });
+    if (!said.ok) show('no', 'The keys stay here', said.reason);
+    else if (said.state === 'open' && said.job.tool === 'hand') show('no', 'The keys stay here', 'This permit is good, but it is for hand tools. Choose "with a machine" on the main page and ask the owners again.');
+    else if (said.state === 'open') show('yes', 'Here are your keys', `${said.job.holes} ${said.job.holes === 1 ? 'hole' : 'holes'}, ${said.job.depth_cm} cm deep, by machine. Good until ${said.until}.`);
+    else show('no', 'The keys stay here', 'Not every owner has said yes to this hole.', said.owners.map(o => `${o.name}: ${o.says}`));
+  } catch { show('no', 'The keys stay here', 'Spadework did not answer. No answer is not a yes.'); } finally { line.dispose(); }
+};
+</script>
+</body>
+</html>

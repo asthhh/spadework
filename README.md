@@ -1,0 +1,109 @@
+# Spadework
+
+**Before you dig, everyone under your yard has to say yes.**
+
+Live: https://asthhh.github.io/spadework/ (works without a key, on a phone too, in English, Russian and Kazakh)
+
+![A fence of eight posts. Town Gas says move, the others say yes, and an arrow shows a place that suits all four](docs/1-gas-says-move.png)
+
+Every pipe and cable in the ground has an owner, and every owner keeps a private map. Open maps do not show these lines, an AI that searches the web will not find them, and an owner who has not answered yet is easily taken for a yes. On 11 December 2026 [an excavator in Almaty cut a 110 kV cable](https://informburo.kz/novosti/stala-izvestna-istinnaia-pricina-blekauta-na-symbulake-ekskliuzivnye-podrobnosti-rezonansnogo-cp) because nobody had agreed the work with the power company.
+
+Spadework asks each owner about your exact hole, on the owner's own agent site. Each one checks its own map and sends back one signed word. The spade unlocks only when all of them say yes to exactly that hole.
+
+## Try it in one minute, no key
+
+1. Open the site and press **Ask all 4 owners**. Town Gas says the fence is too close.
+2. Press **Move it there and ask again**. All four locks open.
+3. Press **Show what was under me**. The gas pipe ran through three of the holes you drew first.
+4. Press the six buttons under **Try to break it**: a silent company, a fake yes, an edited answer, a yes taken back.
+5. Choose yard 16. A big cable is there, so a person has to answer. Open the desk of Town Power and be that person.
+
+| | |
+| --- | --- |
+| ![The lawn lifted: pipes, the first holes and a side view](docs/2-under-the-lawn.png) | ![A permit for the gate with a QR code](docs/4-permit.png) |
+| ![A signed yes from a look-alike site is refused](docs/3-a-fake-yes.png) | ![The desk of Town Power with its private map](docs/5-the-owners-desk.png) |
+
+## How it works
+
+1. **One exact hole.** The job becomes shapes in longitude and latitude, a depth, a tool and days. Together they have a fingerprint.
+2. **One round of questions.** Every owner gets the same question, with up to 64 nearby places added. Each answers `clear`, `move`, `visit` or `withdrawn`, and ticks the nearby places that suit its own lines. The page keeps the places that all of them ticked. Nobody has said where a line is.
+3. **A lock nobody can set.** `open` is not stored anywhere. It is worked out from the signed answers each time: [a pure function](js/permit.js) on the page, [a view](contract/permit.sql) in a database. Silence, a broken server, an unknown key, an edited word, another hole or a passed date all mean locked.
+4. **Changing one's mind.** An owner signs a new answer, and the page locks again and says stop. Old answers are never edited or deleted.
+5. **A permit that travels.** The question and the notes fit into a link and a QR code. Whoever opens it checks the signatures again.
+
+The formats are written down in [contract/README.md](contract/README.md), with [examples](contract/examples.json) and a [test for any owner's server](contract/check-owner.mjs).
+
+## The agents
+
+| Agent | What it does | What it cannot do |
+| --- | --- | --- |
+| `front_desk` | Takes the visitor's words, calls the others, explains the answers | Open the lock |
+| `job_clerk` | Turns "eight posts on the left, 80 cm" into an exact job, asks for what is missing | Choose a depth |
+| `mover` | Picks a place from the list all owners accept, by the visitor's wishes | Make up a place |
+| `gas_desk`, `water_desk`, `power_desk`, `fibre_desk` | Each on its owner's own site: explains its answer and looks for a change that gets a yes | See the asker's name, give away the map, or answer differently from its own check |
+
+The exact hole goes to an owner's agent, and the signed note comes back, as private data (`sly_data`) that no model reads. In a scripted run of all agents, none of 29 model requests held a signature or a coordinate. The model can talk, choose and ask. It has no tool that unlocks anything, because no such operation exists.
+
+Other agent sites can call `https://asthhh.github.io/spadework/spadework`: `check_permit` says whether a permit link is good today, `owners_here` names who must be asked. [examples/digger-hire](examples/digger-hire/) is a shop that keeps its keys until the permit is open.
+
+## If you own something in the ground
+
+```
+node owners/kit/new-desk.mjs heat "Town Heat" "the heating pipes"
+```
+
+Add your lines as a table (`wkt,depth_cm`, which QGIS saves with Export, CSV, AS_WKT) and your rules, and the kit answers for you. Two servers keep the map and the key on your side:
+
+- [owners/kit/server](owners/kit/server): Cloudflare Workers and D1, free to start.
+- [owners/kit/server-cs](owners/kit/server-cs): C# on .NET 8 and SQLite, no packages: `dotnet run --project owners/kit/server-cs -- owners/gas`
+
+Both pass the same test, and on 300 random holes per owner both gave exactly the answers of the kit in the browser.
+
+## What was checked
+
+`node --test "tests/*.test.mjs"` runs 21 tests. `node eval/holes.mjs` repeats the numbers below ([eval/holes.json](eval/holes.json)) with the code the site runs.
+
+| 20,000 made-up holes in 800 made-up yards | |
+| --- | --- |
+| Went into a line when nobody was asked | 10.4% |
+| Still did when silence counted as a yes and owners were late one time in ten | 1 in 215 |
+| Refused as drawn | 28.9% |
+| Of these, saved by one round of questions | 83%: 56% by a move of 1.3 m on average, 27% by a smaller depth |
+| Unlocked holes that touched a line on the owners' maps | 0 of 19,009 |
+| The same if every map were off by 0.5 m | 1.3% |
+
+- A hijacked agent, played by 20,000 random moves with forged, stolen, old and foreign notes, never opened the lock without four real yeses.
+- 40 hostile texts, tried in every field of an answer, opened nothing.
+- The page and the database agreed on the lock in 3,000 random cases.
+
+These numbers show that the way of asking works. They are no forecast of accidents: the town, the holes and the lateness are invented.
+
+## What it cannot do
+
+- It cannot know whether an owner's map is right. A yes means "nothing of ours on our map", never "safe". Dig the first hole by hand.
+- It asks only the owners on the town's list.
+- The street, the four companies, their lines and their rules are invented. For a real yard, call the owners. In the US that is 811.
+- The live demo is a static site, so its practice maps and keys are files that anyone can read, and each visitor's questions stay in their own browser. The servers above fix that.
+- Someone who opens a permit without a connection sees the last signed word, not a yes taken back this morning. The page says so.
+
+## Run it
+
+```
+node tools/serve.mjs            # http://localhost:8080/spadework/
+```
+
+No build and no packages. After a change to `core/near.c` run `core/build.sh` (clang). After a change to a `.hocon` file run `build_network.mjs` from [agentic-web](https://github.com/cognizant-ai-labs/agentic-web).
+
+| Folder | |
+| --- | --- |
+| `contract/` | The formats, the reference code, the SQL rule, examples, the server test |
+| `core/` | `near.c`: how far a hole is from a line, compiled to WebAssembly |
+| `js/`, `css/` | The page: job, question, lock, yard, permit, three languages |
+| `owners/` | Four practice owners and the kit they run on |
+| `town/` | The invented street and the town's list of owners |
+| `spadework.hocon`, `site-actions.js`, `bridge/` | The agents and what they may do |
+| `runtime/` | The hackathon's browser runtime, unchanged |
+
+## Credits
+
+Code: MIT. The browser runtime in `runtime/` comes from [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) under its own [license](runtime/LICENSE.txt). Letters: [Overpass](https://github.com/RedHatOfficial/Overpass), SIL Open Font License. QR code: [lean-qr](https://github.com/davidje13/lean-qr), MIT. Damage figures: [Kazinform](https://www.inform.kz/ru/kazahtelekom-predlozhil-uzhestochit-nakazanie-zapovrezhdenie-liniy-svyazi-50e0ce7a) and [Water Finance & Management](https://waterfm.com/report-underground-utility-damage-costs-america-83-2-billion-a-year/).
