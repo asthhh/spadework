@@ -143,7 +143,7 @@ export class AssistantMount {
     const input = document.querySelector("#ns-input");
     input.value = text;
     input.dispatchEvent(new Event("input", {bubbles: true}));
-    input.scrollIntoView({block: "center"});
+    input.scrollIntoView({block: "nearest"});
     document.querySelector("#ns-send").click();
   }
 
