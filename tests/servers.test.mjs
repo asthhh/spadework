@@ -19,8 +19,8 @@ registerHooks({ load(url, context, next) { // what wrangler does with these file
   return next(url, context);
 } });
 function d1() {
-  const db = new DatabaseSync(':memory:'), make = (sql, v = []) => ({ bind: (...values) => make(sql, values), now: () => db.prepare(sql).run(...v), first: async () => db.prepare(sql).get(...v) ?? null, all: async () => ({ results: db.prepare(sql).all(...v) }), run: async () => db.prepare(sql).run(...v) });
-  return { db, prepare: sql => make(sql), batch: async list => { db.exec('BEGIN'); try { list.forEach(s => s.now()); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+  const db = new DatabaseSync(':memory:'), make = (sql, v = []) => ({ bind: (...values) => make(sql, values), now: () => /^\s*SELECT/.test(sql) ? { results: db.prepare(sql).all(...v) } : { results: [], meta: db.prepare(sql).run(...v) }, first: async () => db.prepare(sql).get(...v) ?? null, all: async () => ({ results: db.prepare(sql).all(...v) }), run: async () => db.prepare(sql).run(...v) });
+  return { db, prepare: sql => make(sql), batch: async list => { db.exec('BEGIN'); try { const all = list.map(s => s.now()); db.exec('COMMIT'); return all; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 }
 const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), roll = dice(11), pick = (a, b) => a + roll() * (b - a);
 const fence = (more = {}) => toAsk({ ...place(complete({ kind: 'posts', from: day(1), to: day(2) }), garden(12), 'left'), id: newId(), ...more }, garden(12));

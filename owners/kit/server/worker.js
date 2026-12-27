@@ -9,10 +9,10 @@
 // and nothing ever shows the key.
 import core from '../../../core/near.wasm';
 import schema from './schema.sql';
-import { newKeys, sha } from '../../../contract/dig.js';
+import { askProblem, fingerprint, newKeys, sha } from '../../../contract/dig.js';
 import { near } from '../../../js/near.js';
 import { readLines } from '../lines.js';
-import { Office } from '../office.js';
+import { Office, placeOf } from '../office.js';
 import { SqlStore } from './sql-store.js';
 
 const OPEN = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
@@ -42,7 +42,10 @@ export function serve(practice) {
     if (act === 'say' || act === 'desk') { const [given, code] = await Promise.all([request.headers.get('Authorization') || '', `Bearer ${env.DESK_CODE || crypto.randomUUID()}`].map(sha)); if (given !== code) return no(401, 'Only our own desk may do this.', 'desk'); }
 
     const job = String((act === 'what-if' ? body.ask?.job : body.job) || ''), store = new SqlStore(env.DB, practice ? `${it.owner.id} ${job.slice(0, 8)}` : it.owner.id), office = new Office({ ...it, store });
-    if (act === 'ask') return json(await office.ask(body, request.headers.get('Origin') || 'direct'));
+    if (act === 'ask') {
+      if (!askProblem(body)) await store.look(job, placeOf(body), office.today(), await fingerprint(body));
+      return json(await office.ask(body, request.headers.get('Origin') || 'direct'));
+    }
     if (act === 'what-if') { const { depth_cm, tool } = body.change || {}; return json(await office.whatIf(body.ask, { ...(depth_cm === undefined ? {} : { depth_cm }), ...(tool === undefined ? {} : { tool }) })); }
     if (act === 'latest') return json(await office.latest(job) || {});
     if (act === 'desk') return json({ lines: it.lines.map(({ path, depth_cm, person }) => ({ path, depth_cm, person })), asked: await store.newest(40) });
@@ -53,20 +56,22 @@ export default serve();
 
 // The owner as its database knows it: settings, lines and key. A key is made here on the first question and never leaves.
 async function load(db, practice) {
-  const q = (sql, ...values) => db.prepare(sql).bind(...values), me = () => db.prepare('SELECT * FROM me LIMIT 1').first().catch(() => null);
-  let row = await me();
+  const q = (sql, ...values) => db.prepare(sql).bind(...values);
+  let row, rows;
+  const me = async () => { [row, rows] = await db.batch([db.prepare('SELECT * FROM me LIMIT 1'), db.prepare('SELECT wkt, depth_cm, person, note FROM line')]).then(([a, b]) => [a.results[0], b.results], () => []); };
+  await me();
   if (practice) {
     const { id } = practice.settings, settings = JSON.stringify({ ...practice.settings, map: (await sha(practice.map)).slice(0, 12) });
     if (row?.settings !== settings) {
       await db.batch([...schema.replace(/^--.*$/gm, '').split(/;\s*\n/).filter(s => s.trim()).map(s => db.prepare(s)), q('DELETE FROM line WHERE owner = ?', id),
         ...readLines(practice.map).lines.map(l => q('INSERT INTO line VALUES (?, ?, ?, ?, ?)', id, wkt(l.path), l.depth_cm, l.person ? 'yes' : 'no', l.note)),
         q("INSERT INTO me VALUES (?, ?, '') ON CONFLICT (owner) DO UPDATE SET settings = excluded.settings", id, settings)]);
-      row = await me();
+      await me();
     }
   }
   if (!row) return null;
-  if (!row.key) { await q("UPDATE me SET key = ? WHERE owner = ? AND key = ''", JSON.stringify((await newKeys(`${row.owner}-${Date.now().toString(36)}`)).private), row.owner).run(); row = await me(); }
-  const { results } = await q('SELECT wkt, depth_cm, person, note FROM line WHERE owner = ?', row.owner).all(), cell = v => `"${String(v).replaceAll('"', '""')}"`;
-  const { lines } = readLines(['wkt,depth_cm,person,note', ...results.map(l => [l.wkt, l.depth_cm, l.person, l.note].map(cell).join(','))].join('\n'));
+  if (!row.key) { await q("UPDATE me SET key = ? WHERE owner = ? AND key = ''", JSON.stringify((await newKeys(`${row.owner}-${Date.now().toString(36)}`)).private), row.owner).run(); await me(); }
+  const cell = v => `"${String(v).replaceAll('"', '""')}"`;
+  const { lines } = readLines(['wkt,depth_cm,person,note', ...rows.map(l => [l.wkt, l.depth_cm, l.person, l.note].map(cell).join(','))].join('\n'));
   return { owner: JSON.parse(row.settings), lines, key: JSON.parse(row.key), measure: near(core) };
 }

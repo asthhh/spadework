@@ -3,6 +3,9 @@
 import { ANSWER, fingerprint, middle, sha, sign, sparesText } from '../../contract/dig.js';
 import { judge, plusDays } from './answer.js';
 
+// Questions about one address are counted together. Four digits are a square of 11 metres.
+export const placeOf = ask => middle(ask).map(v => v.toFixed(4)).join(',');
+
 export class Office {
   constructor({ owner, lines, key, store, measure, now = () => new Date() }) { Object.assign(this, { owner, lines, key, store, measure, now }); }
   today() { return this.now().toISOString().slice(0, 10); }
@@ -15,7 +18,7 @@ export class Office {
     // The same question gets the same answer, not a new one. What a person said stands until that person changes it.
     const stands = last?.by === 'person' ? last.answer === 'withdrawn' || last.until >= ask.to : last?.spares === spares && last.answer === said.answer && last.until >= said.until;
     if (last?.shape === shape && last.until >= this.today() && stands) return last;
-    const place = middle(ask).map(v => v.toFixed(4)).join(','), day = this.today();
+    const place = placeOf(ask), day = this.today();
     if (await this.store.shapesAsked(place, day, shape) >= this.owner.rules.per_day) return { refused: 'limit', say: `That is ${this.owner.rules.per_day} different holes at one address today. Ask again tomorrow, or call us.` };
     return this.#give({ ...said, shape, spares, by: 'map' }, ask, { place, day, who });
   }
@@ -36,7 +39,7 @@ export class Office {
     const at = middle(ask);
     if (answer === 'withdrawn') await this.store.hold({ at, radius_m: 15, job }); else await this.store.lift(job);
     const until = [plusDays(ask.to, 2), plusDays(this.today(), this.owner.rules.days)].sort()[0];
-    return this.#give({ v: ANSWER, owner: this.owner.id, job, answer, ok: '', until, shape: await fingerprint(ask), spares: '', by: 'person' }, ask, { place: at.map(v => v.toFixed(4)).join(','), day: this.today(), who: 'our desk' });
+    return this.#give({ v: ANSWER, owner: this.owner.id, job, answer, ok: '', until, shape: await fingerprint(ask), spares: '', by: 'person' }, ask, { place: placeOf(ask), day: this.today(), who: 'our desk' });
   }
 
   async #give(claims, ask, seen) {
