@@ -1,0 +1,18 @@
+# The model this site lends: npx wrangler deploy --config model/wrangler.toml
+name = "model"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "spadework-model"
+
+[vars]
+MODEL = "@cf/zai-org/glm-4.7-flash"
+SITES = "https://asthhh.github.io"
+PER_DAY = "150" # model requests for one visitor. One chat message takes about five.

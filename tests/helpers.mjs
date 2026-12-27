@@ -10,7 +10,7 @@ import { PLOT } from '../town/make.mjs';
 export const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 export const json = path => JSON.parse(read(path));
 export const IDS = ['gas', 'water', 'power', 'fibre'];
-export const list = json('town/owners.json');
+export const list = json('town/owners-here.json');
 export const measure = near();
 export const box = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }; };
 export const NOW = new Date('2026-12-27T10:00:00Z');

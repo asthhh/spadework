@@ -1,0 +1,27 @@
+# Town Power at its own address: npx wrangler deploy --config owners/power/wrangler.toml
+# The first deploy makes the database. The server fills it and makes its own signing key when the first question comes.
+name = "town-power"
+main = "server.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "node owners/kit/pack.mjs power --desk-code practice --yard https://asthhh.github.io/spadework/"
+
+[assets]
+directory = "dist"
+binding = "SITE"
+html_handling = "none" # other sites open bridge/action-bridge.html by that name, without a detour
+
+[[d1_databases]]
+binding = "DB"
+database_name = "town-power"
+
+[vars]
+DESK_CODE = "practice" # everybody may sit at a practice desk. A real owner keeps it out of this file: npx wrangler secret put DESK_CODE
+
+[[rules]]
+type = "Text"
+globs = ["**/*.csv"]
+fallthrough = true

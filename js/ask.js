@@ -4,9 +4,11 @@ import { ActionBridgeClient } from '../runtime/action-transport.js';
 import { readAnswer } from '../contract/dig.js';
 
 export class Owners {
-  constructor(list, base, wait = 5000) { Object.assign(this, { list, base, wait, open: new Map(), off: new Set(), turn: {}, lines: {} }); }
+  constructor(list, base, wait = 7000) { Object.assign(this, { list, base, wait, open: new Map(), off: new Set(), turn: {}, lines: {} }); }
   get ids() { return this.list.owners.map(o => o.id); }
   site(id) { return new URL(this.list.owners.find(o => o.id === id).site, this.base).href; }
+  // The page of this owner's desk, for a person there. The job number lets the desk find the question.
+  desk(id, job, lang) { return `${this.site(id)}?job=${job}&l=${lang}`; }
 
   // Sends the question to all owners. Calls told(id, result) as each answers: {answer, token} when a listed key signed it,
   // {why} when the note is no good, {refused, say} when the owner will not answer, {silent} when nothing came back.

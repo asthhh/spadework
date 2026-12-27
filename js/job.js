@@ -9,7 +9,14 @@ export const KINDS = {
   hole: { length_m: 1, width_m: 1, depth_cm: 50 },
 };
 const between = (v, a, b) => Math.min(Math.max(v, a), b);
-export const newId = () => 'J-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[b % 32]).join('');
+// A job number: six characters for this browser, three for the job. It is all an owner ever learns about who asks, and
+// the practice servers use the first part to give every visitor a street of their own.
+let mine = '';
+const some = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[b % 32]).join('');
+export function newId() {
+  if (!mine) { mine = some(6); try { const kept = localStorage.getItem('spadework.me'); if (/^[0-9A-Z]{6}$/.test(kept)) mine = kept; else localStorage.setItem('spadework.me', mine); } catch { /* a new one per visit, then */ } }
+  return `J-${mine}${some(3)}`;
+}
 
 // Fills the gaps of a described job from its kind, and keeps every number in a sensible range.
 export function complete(part, base = {}) {

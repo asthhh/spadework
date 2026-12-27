@@ -29,7 +29,7 @@ export class Tries {
   async #restore() {
     const { S, owners, changed } = this.page.tools, b = this.before;
     owners.off.clear(); owners.ids.forEach(id => owners.hangUp(id));
-    if (this.tookBack) { const { id, job } = this.tookBack; await (await officeOf(owners.site(id))).say(job, 'clear'); this.tookBack = null; }
+    if (this.tookBack) { const { id, job } = this.tookBack; await (await officeOf(owners.site(id), job)).say(job, 'clear'); this.tookBack = null; }
     if (b) Object.assign(S, { job: b.job, first: b.first, asked: b.asked, days: b.days, said: b.said });
     this.before = null;
     await changed(); await this.page.refresh();
@@ -61,7 +61,7 @@ export class Tries {
   async back() {
     await this.#open();
     const { S, owners, name, words } = this.page.tools, id = 'gas';
-    await (await officeOf(owners.site(id))).say(S.job.id, 'withdrawn'); this.tookBack = { id, job: S.job.id };
+    await (await officeOf(owners.site(id), S.job.id)).say(S.job.id, 'withdrawn'); this.tookBack = { id, job: S.job.id };
     await this.page.refresh();
     return words.broke.back(name(id));
   }

@@ -9,6 +9,11 @@ export class SqlStore {
     const { decided, ask, place, day, who, max_depth_cm, ...row } = r;          // eslint-disable-line no-unused-vars
     return { ...row, by: decided, ...(max_depth_cm === null ? {} : { max_depth_cm }) };
   }
+  // For the owner's own desk: the newest answer for each job, with the question it was given to.
+  async newest(many) {
+    const { results } = await this.#q('SELECT * FROM answered AS a WHERE owner = ? AND n = (SELECT max(n) FROM answered WHERE owner = a.owner AND job = a.job) ORDER BY at DESC LIMIT ?', this.owner, many).all();
+    return results.map(r => ({ job: r.job, answer: r.answer, until: r.until, by: r.decided, at: r.at, ask: JSON.parse(r.ask) }));
+  }
   async question(job) { const r = await this.#q('SELECT ask FROM answered WHERE owner = ? AND job = ? ORDER BY n DESC LIMIT 1', this.owner, job).first(); return r ? JSON.parse(r.ask) : undefined; }
   async holds() { return (await this.#q('SELECT job, lon, lat, radius_m FROM held WHERE owner = ?', this.owner).all()).results.map(h => ({ job: h.job, at: [h.lon, h.lat], radius_m: h.radius_m })); }
   async hold({ at, radius_m, job }) { await this.#q('INSERT OR REPLACE INTO held VALUES (?, ?, ?, ?, ?)', this.owner, job, at[0], at[1], radius_m).run(); }

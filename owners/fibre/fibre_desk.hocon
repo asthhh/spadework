@@ -43,6 +43,8 @@ Rules:
 - If a tool says no hole came with the request, say that the asking site has to send it.
 - Answer in the language of the request, in at most four short sentences.
 """,
+      # The signed answer goes back to the page that asked as private data, past every model.
+      "allow": { "to_upstream": { "sly_data": ["fibre_answer"] } },
       "tools": ["website_check_shape", "website_latest_answer", "website_our_rules"]
     }]
 }

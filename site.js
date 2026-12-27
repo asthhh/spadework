@@ -39,6 +39,12 @@ export class AssistantMount {
   };
 
   /**
+   * The model that model/worker.js runs for visitors without a key. model/wrangler.toml
+   * picks it. The network file names another one, for visitors with their own key.
+   */
+  static LENT_MODEL = "GLM-4.7-Flash";
+
+  /**
    * Boot the runtime and report the result in the status line.
    *
    * :return: The runtime engine, or null when boot failed.
@@ -65,7 +71,10 @@ export class AssistantMount {
       window.spadeworkAssistant = { get ready() { return !AssistantMount.needsKey(booted.engine); }, say: AssistantMount.say };
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
+        : booted.engine.publisherFundedLLM
+          ? `This site lends you a small model, ${AssistantMount.LENT_MODEL}, for a few questions a day. For longer talks, add your own AI key in AI model settings below.`
+          : "Assistant connected to this page.";
+      AssistantMount.nameLentModel();
       if (!needsKey) {
         AssistantMount.greet();
       }
@@ -76,6 +85,21 @@ export class AssistantMount {
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /**
+   * The settings panel shows the network file's model even while the lent one answers. Say
+   * which one it is, each time the runtime draws that line.
+   */
+  static nameLentModel() {
+    const fix = () => {
+      const line = document.querySelector("#ns-in-use");
+      if (line && line.textContent.endsWith("paid for by this site, no key needed")) {
+        line.textContent = `In use: ${AssistantMount.LENT_MODEL}, lent by this site, no key needed`;
+      }
+    };
+    fix();
+    new MutationObserver(fix).observe(document.querySelector("#agent-app"), {childList: true, subtree: true});
   }
 
   /**

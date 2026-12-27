@@ -1,0 +1,51 @@
+// The small model this site lends to visitors who have no AI key. The chat sends OpenAI's format without any key, and
+// gets the same format back from an open model on Cloudflare Workers AI. It costs the site nothing: the free daily
+// allowance is the limit. When it is used up, the visitor reads one plain sentence and can go on with a key of their own.
+// Prompts are not kept. To stop one visitor from using the whole day up, requests are counted under a hash of the
+// address and the date, and yesterday's counts are deleted.
+const say = (text, status) => new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+const USED = "Today's free questions on this site are used up. To go on, add your own AI key in AI model settings. The page above needs no AI.";
+const LIMIT = { chars: 120000, messages: 120, tools: 40, answer: 1500 };
+
+export default {
+  async fetch(request, env) {
+    const from = request.headers.get('Origin') || '', known = env.SITES.split(' ').includes(from);
+    const reply = known || request.method === 'GET' ? await answer(request, env) : say('This model is lent to visitors of a few sites only.', 403), out = new Response(reply.body, reply);
+    out.headers.set('Access-Control-Allow-Origin', known ? from : env.SITES.split(' ')[0]); out.headers.set('Vary', 'Origin'); out.headers.set('Cache-Control', 'no-store');
+    if (request.method === 'OPTIONS') { out.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'); out.headers.set('Access-Control-Allow-Headers', 'Content-Type'); out.headers.set('Access-Control-Max-Age', '86400'); }
+    return out;
+  },
+};
+
+async function answer(request, env) {
+  const path = new URL(request.url).pathname;
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
+  if (request.method === 'GET' && path === '/v1/models') return Response.json({ object: 'list', data: [{ id: env.MODEL, object: 'model', owned_by: 'cloudflare-workers-ai' }] });
+  if (request.method !== 'POST' || path !== '/v1/chat/completions') return say('POST /v1/chat/completions', 404);
+  const text = await request.text(); let body;
+  try { body = JSON.parse(text); } catch { return say('Send JSON.', 400); }
+  const { messages, tools } = body || {};
+  if (!Array.isArray(messages) || !messages.length) return say('Send messages.', 400);
+  if (text.length > LIMIT.chars || messages.length > LIMIT.messages || (tools?.length || 0) > LIMIT.tools) return say('This chat is too long for the lent model. Start a new chat, or add your own AI key in AI model settings.', 413);
+  if (await tooMany(request, env)) return say(USED, 429);
+  try {
+    const said = await env.AI.run(env.MODEL, {
+      messages, ...(tools?.length ? { tools, tool_choice: 'auto' } : {}), stream: body.stream === true,
+      max_tokens: Math.min(Number(body.max_tokens) || LIMIT.answer, LIMIT.answer), temperature: Math.min(Math.max(Number(body.temperature ?? .2), 0), 1),
+    });
+    return body.stream === true ? new Response(said, { headers: { 'Content-Type': 'text/event-stream' } }) : Response.json(said);
+  } catch (e) {
+    console.log('model', e.message);
+    return /4006|allocation|neurons/i.test(e.message) ? say(USED, 429) : say('The lent model did not answer. Try again, or add your own AI key in AI model settings.', 502);
+  }
+}
+
+async function tooMany(request, env) {
+  const day = new Date().toISOString().slice(0, 10), q = (sql, ...values) => env.DB.prepare(sql).bind(...values);
+  const print = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${day} ${request.headers.get('CF-Connecting-IP')}`)), who = Array.from(new Uint8Array(print).slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
+  const count = () => q('INSERT INTO used VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1 RETURNING n', day, who).first();
+  let row = await count().catch(() => null);
+  if (!row) { await env.DB.prepare('CREATE TABLE IF NOT EXISTS used (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, who))').run(); row = await count(); }
+  if (row.n === 1) await q('DELETE FROM used WHERE day < ?', day).run();
+  return row.n > Number(env.PER_DAY);
+}

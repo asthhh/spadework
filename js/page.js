@@ -19,8 +19,10 @@ import { near } from './near.js';
 import { Tries } from './tries.js';
 
 const $ = s => document.querySelector(s), base = new URL('../', import.meta.url).href;
+// The owners answer from their own servers. ?owners=here practises with copies of the four in this browser instead.
+const HERE = new URLSearchParams(location.search).get('owners') === 'here', townList = `town/owners${HERE ? '-here' : ''}.json`;
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return n; };
-const S = { lang: 'en', got: [], tokens: new Map(), said: {}, waiting: new Set(), shape: '', asked: null, first: null, days: 0, started: false, under: null, version: 0 };
+const S = { lang: 'en', got: [], tokens: new Map(), said: {}, waiting: new Set(), shape: '', asked: null, first: null, days: 0, started: false, under: null, version: 0, touched: 0 };
 let W = WORDS.en, garden, owners, street, tries;
 const log = new Log(() => drawLog());
 
@@ -81,10 +83,11 @@ function drawNext(p, way) {
   else if (S.started) parts = [!p.open && line(W.stopNote(name(p.rows.find(r => !r.open).owner)), 'lead'), go(W.stopIt, 'done')];
   else if (p.open) parts = [go(S.under ? W.hide : W.see, 'reveal', 'main go'), el('div', { className: 'pair' }, el('a', { className: 'also', target: '_blank', textContent: W.gate, href: S.pass || '#' }), go(W.start, 'start', 'also')), el('small', { textContent: W.openNote })];
   else if (wrong) parts = [line(W.misfit[wrong], 'lead')];
-  else if (way?.visit) parts = [line(W.person(name(way.visit)), 'lead'), el('a', { href: owners.site(way.visit), target: '_blank', className: 'also', textContent: W.desk(name(way.visit)) })];
+  else if (way?.visit) parts = [line(W.person(name(way.visit)), 'lead'), el('a', { href: owners.desk(way.visit, S.job.id, S.lang), target: '_blank', className: 'also', textContent: W.desk(name(way.visit)) })];
   else if (way && !way.silent) parts = [
     way.move ? line(W.fits(metres(way.move), wayOf(way.move)), 'lead') : line(W.noPlace, 'lead'),
     way.move && go(W.moveIt, 'take', 'main go'), way.depth_cm && go(W.shallow(way.depth_cm), 'shallow', way.move ? 'also' : 'main go')];
+  else if (way?.silent.length === owners.ids.length && !HERE) parts = [go(W.again, 'ask'), line(W.allQuiet), el('a', { className: 'also', href: `?owners=here&lang=${S.lang}`, textContent: W.practiseHere })];
   else parts = [go(S.asked ? W.again : W.ask(owners.ids.length), 'ask'), el('small', { textContent: W.askNote })];
   $('#next').replaceChildren(...parts.filter(Boolean));
 }
@@ -124,19 +127,19 @@ function texts() {
   const fact = ([big, text, source, url]) => el('li', {}, el('b', { textContent: big }), el('span', { textContent: text }), url && el('a', { href: url, textContent: source }));
   $('#why').replaceChildren(...W.facts.map(fact)); $('#numbers').replaceChildren(...W.numbers.map(fact)); $('#cannot').replaceChildren(...W.cannot.map(t => el('li', { textContent: t })));
   $('#sayings').replaceChildren(...W.sayings.map(t => el('button', { type: 'button', textContent: t, onclick: () => { const box = $('#ns-input'); if (window.spadeworkAssistant?.ready) window.spadeworkAssistant.say(t); else if (box) { box.value = t; $('#agent-app details.ns-settings, #agent-app details')?.setAttribute('open', ''); box.focus(); } } })));
-  $('#desks').replaceChildren(...owners.ids.map(id => { const a = el('a', { href: owners.site(id) }, el('b', { textContent: name(id) }), el('span', { textContent: W.deskLink })); a.style.setProperty('--c', `var(--${id})`); return el('li', {}, a); }));
+  $('#desks').replaceChildren(...owners.ids.map(id => { const a = el('a', { href: owners.desk(id, S.job.id, S.lang), target: '_blank' }, el('b', { textContent: name(id) }), el('span', { textContent: W.deskLink })); a.style.setProperty('--c', `var(--${id})`); return el('li', {}, a); }));
 }
 
 // ---- operations: buttons and agents call these ------------------------------------------------------------------------
 async function changed(note) {
-  S.version++; S.shape = ''; if (S.under) Page.reveal(false);
+  S.version++; S.touched = Date.now(); S.shape = ''; if (S.under) Page.reveal(false);
   draw();
   const text = shapeText(question()), print = await fingerprint(question());
   if (text === shapeText(question())) { S.shape = print; draw(); }
   if (note) log.add(...note);
 }
 async function file(id, result) {
-  S.waiting.delete(id); delete S.said[id];
+  S.waiting.delete(id); delete S.said[id]; S.touched = Date.now();
   if (result.answer) {
     const key = `${id} ${result.answer.job} ${result.answer.n}`;
     if (!S.got.some(a => a.owner === id && a.job === result.answer.job && a.n === result.answer.n)) { S.version++; S.got.push(result.answer); log.add('said', [id, result.answer.answer], result.token); }
@@ -149,7 +152,7 @@ async function file(id, result) {
 let wasOpen = false;
 async function noteLock() {
   const p = sight();
-  if (p.open) { S.pass = `${base}gate.html#p=${await pack(question(), p.rows.map(r => S.tokens.get(`${r.owner} ${r.answer.job} ${r.answer.n}`)))}&l=${S.lang}`; draw(); }
+  if (p.open) { S.pass = `${base}gate.html#p=${await pack(question(), p.rows.map(r => S.tokens.get(`${r.owner} ${r.answer.job} ${r.answer.n}`)))}&l=${S.lang}${HERE ? '&o=here' : ''}`; draw(); }
   if (p.open !== wasOpen) { wasOpen = p.open; log.add(p.open ? 'open' : 'shut', p.open ? [p.until] : []); }
 }
 
@@ -239,7 +242,7 @@ export const Page = {
   },
   start(version) { const c = Page.checkStart(version); if (!c.ok) return c; S.started = true; log.add('started', [], { job: S.job.id, shape: S.shape }); draw(); return { ok: true, digging: allOf(S.job), until: c.until }; },
   done() { S.started = false; log.add('done'); draw(); return { ok: true }; },
-  // Has any owner changed its mind? The page looks again by itself every few seconds.
+  // Has any owner changed its mind? watch() below looks again by itself.
   async refresh() {
     if (!S.asked || S.waiting.size || document.hidden) return;
     const before = S.got.length, had = new Set(S.got.filter(a => a.job === S.job.id).map(a => a.owner));
@@ -249,7 +252,7 @@ export const Page = {
   async reveal(on = !S.under) {
     if (!on) { S.under = null; garden.reveal(null); $('#side').hidden = true; draw(); return { ok: true }; }
     if (!sight().open && !S.started) return { ok: false, reason: 'Only after every owner said yes.' };
-    const lines = await linesUnder(Object.fromEntries(owners.ids.map(id => [id, owners.site(id)])), S.yard), first = S.first || S.job, rings = holes(first), touch = near();
+    const lines = await linesUnder(Object.fromEntries(owners.ids.map(id => [id, owners.site(id)])), S.yard, S.job.id), first = S.first || S.job, rings = holes(first), touch = near();
     const hit = l => rings.map((h, i) => touch([h], l.path.slice(1).map((b, k) => ({ a: l.path[k], b, depth_cm: l.depth_cm, keep_m: .03 })), [[0, 0]], first.depth_cm, 0)[0] < 0 ? i : -1).filter(i => i >= 0);
     const found = lines.map(l => ({ ...l, hits: hit(l) })).sort((a, b) => b.hits.length - a.hits.length), worst = found[0], hits = [...new Set(found.flatMap(l => l.hits))];
     S.under = found; garden.reveal(found, rings, hits); draw();
@@ -265,9 +268,19 @@ export const Page = {
 function forget() { S.asked = null; S.first = null; S.said = {}; S.waiting = new Set(); wasOpen = false; if (S.under) Page.reveal(false); }
 const treeGap = m => { const c = holes({ ...S.job, x: S.job.x + m[0], y: S.job.y + m[1] }).flat(); return S.yard.trees.length ? cm(Math.max(0, Math.min(...S.yard.trees.flatMap(t => c.map(([x, y]) => Math.hypot(x - t.x, y - t.y) - t.r))))) : null; };
 
+// Looks again every few seconds after anything happened, while someone digs or while a person is on the way, and once a
+// minute when all is quiet.
+let looked = 0, looking = false;
+async function watch() {
+  const now = Date.now(), pause = now - S.touched < 9e4 ? 5e3 : S.started || sight().rows.some(r => r.why === 'visit') ? 1e4 : 6e4;
+  if (looking || now - Math.max(looked, S.touched) < pause) return;
+  looking = true; looked = now;
+  try { await Page.refresh(); } finally { looking = false; }
+}
+
 // ---- start ------------------------------------------------------------------------------------------------------------
 async function start() {
-  const load = async f => (await fetch(new URL(f, base))).json(), [list, town] = await Promise.all([load('town/owners.json'), load('town/street.json')]);
+  const load = async f => (await fetch(new URL(f, base))).json(), [list, town] = await Promise.all([load(townList), load('town/street.json')]);
   street = town; owners = new Owners(list, base); tries = new Tries(Page);
   try { S.lang = localStorage.getItem('spadework.lang') || ''; } catch { /* no storage, no preference */ }
   if (!WORDS[S.lang]) S.lang = (navigator.languages || []).map(l => l.slice(0, 2)).find(l => WORDS[l]) || 'en';
@@ -286,7 +299,7 @@ async function start() {
   $('#words').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#say').requestSubmit(); } });
   $('#facts').addEventListener('change', e => { const { name: key, value } = e.target; if (key) Page.set({ [key]: ['kind', 'tool', 'from', 'to'].includes(key) ? value : Number(value) }); });
   $('#which').addEventListener('change', e => Page.yard(Number(e.target.value)));
-  setInterval(Page.refresh, 5000); addEventListener('focus', Page.refresh); addEventListener('storage', Page.refresh);
+  setInterval(watch, 2500); addEventListener('focus', Page.refresh); addEventListener('storage', Page.refresh);
   await changed(); drawLog();
 }
 await start();

@@ -1,11 +1,6 @@
 // What an owner's site offers to any other agent site: a check of one hole, its newest answer for a job, and its rules.
 // The question comes in as private data and the signed note goes out as private data, so no language model on either
 // side ever reads or retypes them. The map stays in this frame, or on the owner's server when it has one.
-import { near } from '../../js/near.js';
-import { Office } from './office.js';
-import { BrowserStore } from './browser-store.js';
-import { readLines } from './lines.js';
-
 const MEANS = {
   clear: 'Nothing of ours is in the way of this exact hole.',
   move: 'Something of ours is too close to this hole.',
@@ -19,10 +14,11 @@ export function share(actions, id, folder, local = false) {
   const file = async name => { const r = await fetch(new URL(name, folder)); if (!r.ok) throw new Error(`${name} is missing`); return r.text(); };
   const open = () => office ||= (async () => {
     const owner = JSON.parse(await file('owner.json'));
-    if (owner.server) return new ServerOffice(owner);
-    const [lines, key] = await Promise.all([file('lines.csv'), file('practice-key.json')]);
+    if (owner.server) return new ServerOffice(owner, new URL(owner.server, folder));
+    // A practice company with no server behind it: this page is its whole office.
+    const [{ Office }, { BrowserStore }, { readLines }, { near }, lines, key] = await Promise.all([import('./office.js'), import('./browser-store.js'), import('./lines.js'), import('../../js/near.js'), file('lines.csv'), file('practice-key.json')]);
     return new Office({ owner, lines: readLines(lines).lines, key: JSON.parse(key), store: new BrowserStore(id), measure: near() });
-  })();
+  })().catch(e => { office = null; throw e; });
   const note = `${id}_answer`, shared = { effect: 'read', ...(local ? {} : { availability: 'bridge', callerOrigins: ['*'] }) };
   const plain = (said, owner) => said.refused ? { ok: false, refused: said.refused, say: said.say } : {
     ok: true, owner: owner.name.en, answer: said.answer, meaning: MEANS[said.answer], until: said.until,
@@ -60,8 +56,8 @@ export function share(actions, id, folder, local = false) {
 
 // The same office on a real server: the map, the key and the log never reach a browser.
 class ServerOffice {
-  constructor(owner) { this.owner = owner; }
-  async #post(path, body) { const r = await fetch(new URL(path, this.owner.server), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.json(); }
+  constructor(owner, api) { this.owner = owner; this.api = api; }
+  async #post(path, body) { const r = await fetch(new URL(path, this.api), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.json(); }
   ask(ask) { return this.#post('ask', ask); }
   whatIf(ask, change) { return this.#post('what-if', { ask, change }); }
   async latest(job) { const said = await this.#post('latest', { job }); return said.token ? said : undefined; }

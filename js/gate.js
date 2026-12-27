@@ -19,7 +19,7 @@ let lang = params.get('l') || 'en'; if (!T[lang]) lang = 'en';
 const t = T[lang], W = WORDS[lang], today = new Date().toISOString().slice(0, 10);
 document.documentElement.lang = lang;
 
-const list = await (await fetch(new URL('town/owners.json', base))).json(), name = id => list.owners.find(o => o.id === id)?.name[lang] || id;
+const list = await (await fetch(new URL(`town/owners${params.get('o') === 'here' ? '-here' : ''}.json`, base))).json(), name = id => list.owners.find(o => o.id === id)?.name[lang] || id;
 let pass; try { pass = await unpack(code); } catch { pass = null; }
 if (!pass) box.replaceChildren(el('div', { className: 'verdict' }, el('h1', { textContent: t.shut }), el('p', { textContent: t.none })));
 else {

@@ -1,19 +1,33 @@
-// Things only a practice town can do: play the person at an owner's desk, and lift the lawn to show the pipes.
-import { Office } from '../owners/kit/office.js';
-import { BrowserStore } from '../owners/kit/browser-store.js';
-import { readLines } from '../owners/kit/lines.js';
-import { near } from './near.js';
+// The owner's side, as its desk page and the practice buttons see it. A company with a server is asked over the network
+// and wants its desk code. A practice company without one lives in this browser, where its map and key are plain files.
 import { around, newKeys, sign } from '../contract/dig.js';
 
 const text = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url} answered ${r.status}`); return r.text(); };
-export async function officeOf(site) {
-  const [owner, lines, key] = await Promise.all(['owner.json', 'lines.csv', 'practice-key.json'].map(f => text(new URL(f, site))));
-  const known = JSON.parse(owner);
-  return new Office({ owner: known, lines: readLines(lines).lines, key: JSON.parse(key), store: new BrowserStore(known.id), measure: near() });
+// Gives {owner, lines, asked(), say(job, answer)}, and forget() where the questions are in this browser.
+export async function officeOf(site, job = '', code) {
+  const owner = JSON.parse(await text(new URL('owner.json', site)));
+  return owner.server ? overThere(owner, new URL(owner.server, site), job, code ?? owner.practice) : here(owner, site);
 }
-// Every owner's lines near one yard, in the yard's metres. For the reveal.
-export async function linesUnder(sites, yard) {
-  const { flat } = around(yard.origin), all = await Promise.all(Object.entries(sites).map(async ([owner, site]) => readLines(await text(new URL('lines.csv', site))).lines.map(l => ({ owner, depth_cm: l.depth_cm, path: l.path.map(flat) }))));
+async function overThere(owner, api, job, code) {
+  const post = async (path, body) => {
+    const r = await fetch(new URL(path, api), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${code}` }, body: JSON.stringify(body) }), said = await r.json();
+    if (!r.ok) throw Object.assign(new Error(said.say), { status: r.status });
+    return said;
+  };
+  let first = await post('desk', { job });
+  return { owner, lines: first.lines, say: (id, answer) => post('say', { job: id, answer }), asked: async () => { const said = first || await post('desk', { job }); first = null; return said.asked; } };
+}
+async function here(owner, site) {
+  const [{ Office }, { BrowserStore }, { readLines }, { near }, table, key] = await Promise.all([import('../owners/kit/office.js'), import('../owners/kit/browser-store.js'), import('../owners/kit/lines.js'), import('./near.js'), ...['lines.csv', 'practice-key.json'].map(f => text(new URL(f, site)))]);
+  const { lines } = readLines(table), store = new BrowserStore(owner.id), office = new Office({ owner, lines, key: JSON.parse(key), store, measure: near() });
+  return { owner, lines, say: (id, answer) => office.say(id, answer), forget: () => store.clear(), asked: async () => {
+    const { answers = [], questions = {} } = store.all(), newest = new Map(answers.map(a => [a.job, a]));
+    return [...newest.values()].filter(a => questions[a.job]).map(a => ({ ...a, ask: questions[a.job] }));
+  } };
+}
+// Every owner's lines near one yard, in the yard's metres. For the reveal, which only a practice town has.
+export async function linesUnder(sites, yard, job) {
+  const { flat } = around(yard.origin), all = await Promise.all(Object.entries(sites).map(async ([owner, site]) => (await officeOf(site, job)).lines.map(l => ({ owner, depth_cm: l.depth_cm, path: l.path.map(flat) }))));
   return all.flat().filter(l => l.path.some(([x, y]) => x > -12 && x < yard.w + 12 && y > -9 && y < yard.d + 6) || l.path[0][0] * l.path.at(-1)[0] < 0);
 }
 // A note from a site that only looks like the owner: right name, right words, its own key.

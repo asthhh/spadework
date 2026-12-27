@@ -1,0 +1,123 @@
+{
+ "v": "dig-owners/1",
+ "town": "Buoy Lane, Null Island",
+ "note": "A practice town. The four companies, their lines and their keys are invented.",
+ "owners": [
+  {
+   "id": "gas",
+   "name": {
+    "en": "Town Gas",
+    "ru": "Горгаз",
+    "kk": "Қала газы"
+   },
+   "site": "./owners/gas/",
+   "network": "gas_desk",
+   "area": [
+    [
+     0.0009,
+     0.0008
+    ],
+    [
+     0.0028,
+     0.0014
+    ]
+   ],
+   "keys": [
+    {
+     "kid": "gas-practice-1",
+     "kty": "EC",
+     "crv": "P-256",
+     "x": "7SkVETlEOAc8qQERy8LtpPVAPfnjRewha5FF6HiLYvY",
+     "y": "AFMN_XF-5RCT1EaCWlSnOoSFaYqlZRF3ubS8W5Ll6AA"
+    }
+   ]
+  },
+  {
+   "id": "water",
+   "name": {
+    "en": "Town Water",
+    "ru": "Водоканал",
+    "kk": "Су арнасы"
+   },
+   "site": "./owners/water/",
+   "network": "water_desk",
+   "area": [
+    [
+     0.0009,
+     0.0008
+    ],
+    [
+     0.0028,
+     0.0014
+    ]
+   ],
+   "keys": [
+    {
+     "kid": "water-practice-1",
+     "kty": "EC",
+     "crv": "P-256",
+     "x": "ijk5jnM4ONvLYtMdHC2cT424D54LZZqzFN5mDDBC1gg",
+     "y": "7rQzh_gm_dBoVTg41ULtv4T5miyhbSXySZtwShPfAbk"
+    }
+   ]
+  },
+  {
+   "id": "power",
+   "name": {
+    "en": "Town Power",
+    "ru": "Горэлектросеть",
+    "kk": "Қала электр желісі"
+   },
+   "site": "./owners/power/",
+   "network": "power_desk",
+   "area": [
+    [
+     0.0009,
+     0.0008
+    ],
+    [
+     0.0028,
+     0.0014
+    ]
+   ],
+   "keys": [
+    {
+     "kid": "power-practice-1",
+     "kty": "EC",
+     "crv": "P-256",
+     "x": "Yrh_nU9ctVXM4R8sbnUgYKYtvZZ6Fghh2JWXaMOlIXY",
+     "y": "QZ45Apw_fdRat7r0g_qBDAgy5ncyKP8Cs402fWuk5mw"
+    }
+   ]
+  },
+  {
+   "id": "fibre",
+   "name": {
+    "en": "Town Fibre",
+    "ru": "Городская связь",
+    "kk": "Қала байланысы"
+   },
+   "site": "./owners/fibre/",
+   "network": "fibre_desk",
+   "area": [
+    [
+     0.0009,
+     0.0008
+    ],
+    [
+     0.0028,
+     0.0014
+    ]
+   ],
+   "keys": [
+    {
+     "kid": "fibre-practice-1",
+     "kty": "EC",
+     "crv": "P-256",
+     "x": "PGTweYCtdQL5TGOxZZF5-BUNQBC6tEuVp7UFr6mhoB4",
+     "y": "DWEz2ZnTwMv5ag4ms1l9wgcerjRGnaYG0LRT3VYgqX0"
+    }
+   ]
+  }
+ ]
+}
