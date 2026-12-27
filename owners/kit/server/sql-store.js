@@ -1,0 +1,21 @@
+// The owner's log in SQL, behind the same few methods as browser-store.js. db is a Cloudflare D1 binding, or anything
+// with prepare(sql).bind(...).first() / .all() / .run().
+export class SqlStore {
+  constructor(db, owner) { this.db = db; this.owner = owner; }
+  #q(sql, ...values) { return this.db.prepare(sql).bind(...values); }
+  async last(job) {
+    const r = await this.#q('SELECT * FROM answered WHERE owner = ? AND job = ? ORDER BY n DESC LIMIT 1', this.owner, job).first();
+    if (!r) return undefined;
+    const { decided, ask, place, day, who, max_depth_cm, ...row } = r;          // eslint-disable-line no-unused-vars
+    return { ...row, by: decided, ...(max_depth_cm === null ? {} : { max_depth_cm }) };
+  }
+  async question(job) { const r = await this.#q('SELECT ask FROM answered WHERE owner = ? AND job = ? ORDER BY n DESC LIMIT 1', this.owner, job).first(); return r ? JSON.parse(r.ask) : undefined; }
+  async holds() { return (await this.#q('SELECT job, lon, lat, radius_m FROM held WHERE owner = ?', this.owner).all()).results.map(h => ({ job: h.job, at: [h.lon, h.lat], radius_m: h.radius_m })); }
+  async hold({ at, radius_m, job }) { await this.#q('INSERT OR REPLACE INTO held VALUES (?, ?, ?, ?, ?)', this.owner, job, at[0], at[1], radius_m).run(); }
+  async lift(job) { await this.#q('DELETE FROM held WHERE owner = ? AND job = ?', this.owner, job).run(); }
+  async shapesAsked(place, day, except) { return (await this.#q('SELECT count(DISTINCT shape) AS c FROM answered WHERE owner = ? AND place = ? AND day = ? AND shape <> ?', this.owner, place, day, except).first()).c; }
+  async add(a, ask, { place, day, who }) {
+    await this.#q('INSERT INTO answered (owner, job, n, shape, spares, answer, ok, max_depth_cm, until, decided, at, token, ask, place, day, who) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      this.owner, a.job, a.n, a.shape, a.spares, a.answer, a.ok, a.max_depth_cm ?? null, a.until, a.by, a.at, a.token, JSON.stringify(ask), place, day, who).run();
+  }
+}

@@ -1,6 +1,6 @@
 // An owner's office: it answers questions, signs the answers, keeps every one of them, and lets a person step in.
 // The store is the only part that differs between a practice page (the browser) and a real server (SQL).
-import { fingerprint, middle, sha, sign, sparesText } from '../../contract/dig.js';
+import { ANSWER, fingerprint, middle, sha, sign, sparesText } from '../../contract/dig.js';
 import { judge, plusDays } from './answer.js';
 
 export class Office {
@@ -31,12 +31,12 @@ export class Office {
 
   // A person at the owner's desk decides: 'clear' after marking the ground, or 'withdrawn' to take a yes back.
   async say(job, answer) {
-    const ask = await this.store.question(job), last = await this.store.last(job);
+    const ask = await this.store.question(job);
     if (!ask) return { refused: 'question', say: 'Nobody has asked about this job yet.' };
     const at = middle(ask);
     if (answer === 'withdrawn') await this.store.hold({ at, radius_m: 15, job }); else await this.store.lift(job);
     const until = [plusDays(ask.to, 2), plusDays(this.today(), this.owner.rules.days)].sort()[0];
-    return this.#give({ v: last.v, owner: this.owner.id, job, answer, ok: '', until, shape: await fingerprint(ask), spares: '', by: 'person' }, ask, { place: at.map(v => v.toFixed(4)).join(','), day: this.today(), who: 'our desk' });
+    return this.#give({ v: ANSWER, owner: this.owner.id, job, answer, ok: '', until, shape: await fingerprint(ask), spares: '', by: 'person' }, ask, { place: at.map(v => v.toFixed(4)).join(','), day: this.today(), who: 'our desk' });
   }
 
   async #give(claims, ask, seen) {
