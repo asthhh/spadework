@@ -274,10 +274,15 @@ export const Page = {
   },
   start(version, words) { const c = Page.checkStart(version, words); if (!c.ok) return c; S.started = true; log.add('started', [], { job: S.job.id, shape: S.shape }); draw(); return { ok: true, digging: allOf(S.job), until: c.until }; },
   done() { S.started = false; log.add('done'); draw(); return { ok: true }; },
-  // Has any owner changed its mind? watch() below looks again by itself.
-  async refresh() {
+  // Has any owner changed its mind? watch() below looks again by itself. One look at a time: a call that comes while one
+  // is under way gets the next one.
+  refresh() {
+    if (looks.now) return looks.next ||= looks.now.then(() => { looks.next = null; return Page.refresh(); });
+    return looks.now = Page.look().finally(() => { looks.now = null; });
+  },
+  async look() {
     if (!S.asked || S.waiting.size || document.hidden) return;
-    const before = S.got.length, had = new Set(S.got.filter(a => a.job === S.job.id).map(a => a.owner));
+    const before = S.got.length, had = new Set(S.got.filter(a => a.job === S.job.id && !owners.off.has(a.owner)).map(a => a.owner));
     await Promise.all([...had].map(async id => { const r = await owners.latest(id, S.job.id); if (r.answer && !S.got.some(a => a.owner === id && a.job === r.answer.job && a.n >= r.answer.n)) await file(id, r); }));
     if (S.got.length !== before) { noteLock(); draw(); }
   },
@@ -302,6 +307,7 @@ const treeGap = m => { const c = holes({ ...S.job, x: S.job.x + m[0], y: S.job.y
 
 // Looks again every few seconds after anything happened, while someone digs or while a person is on the way, and once a
 // minute when all is quiet.
+const looks = { now: null, next: null };
 let looked = 0, looking = false;
 async function watch() {
   const now = Date.now(), pause = now - S.touched < 9e4 ? 5e3 : S.started || sight().rows.some(r => r.why === 'visit') ? 1e4 : 6e4;
