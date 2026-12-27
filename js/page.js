@@ -142,6 +142,16 @@ function inShort(p, way) {
     way?.move ? W.fits(metres(way.move), wayOf(way.move)) : '', way?.depth_cm ? `${W.shallow(way.depth_cm)}.` : '', way && !way.move && !way.silent && !way.visit ? W.noPlace : ''].filter(Boolean).join(' ');
 }
 
+// The ways out of a no: the nearest places that all owners accept, the ones farthest from the trees, a smaller depth.
+function waysOut(way) {
+  const all = (way.places || []).map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), metres_to_nearest_tree: treeGap(m) })), by = [...all].sort((a, b) => b.metres_to_nearest_tree - a.metres_to_nearest_tree), far = by[0];
+  const say = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, ${p.metres_to_nearest_tree} m from the nearest tree`;
+  return {
+    in_short: [all[0] && `Nearest: ${say(all[0])}.`, far && far !== all[0] && `Farthest from the trees: ${say(far)}.`, all[0] && `The job is ${treeGap([0, 0])} m from the nearest tree now.`, way.depth_cm && `${W.shallow(way.depth_cm)}.`].filter(Boolean).join(' ') || null,
+    places_all_owners_accept: all.filter(p => p.place < 5 || by.indexOf(p) < 3), or_no_deeper_than_cm: way.depth_cm ?? null, waiting_for_a_person_of: way.visit ?? null, no_answer_from: way.silent ?? [],
+  };
+}
+
 // ---- operations: buttons and agents call these ------------------------------------------------------------------------
 async function changed(note) {
   S.version++; S.touched = Date.now(); S.shape = ''; if (S.under) Page.reveal(false);
@@ -174,10 +184,10 @@ export const Page = {
     const p = sight(), way = plan(), j = S.job;
     return {
       in_short: inShort(p, way), lock: p.open ? 'open' : 'locked', open_until: p.until, digging: S.started, version: S.version, today: today(), weekday: new Date(`${today()}T12:00:00Z`).toLocaleDateString('en', { weekday: 'long', timeZone: 'UTC' }),
-      job: { ...j, note: 'x and y are metres from the front left corner of the yard, y away from the street' }, fits: misfit(j, S.yard) || 'yes',
+      job: { ...j, metres_to_nearest_tree: treeGap([0, 0]), note: 'x and y are metres from the front left corner of the yard, y away from the street' }, fits: misfit(j, S.yard) || 'yes',
       yard: { number: S.yard.number, width_m: S.yard.w, length_m: S.yard.d, house: S.yard.house, trees: S.yard.trees },
       owners: p.rows.map(r => ({ id: r.owner, name: name(r.owner), says_yes: r.open, state: !S.asked && r.why === 'silent' ? 'not asked' : S.said[r.owner]?.refused || r.why || 'clear', until: r.answer?.until ?? null, site: owners.site(r.owner) })),
-      ways_out: way ? { places_all_owners_accept: (way.places || []).slice(0, 8).map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), metres_to_nearest_tree: treeGap(m) })), or_no_deeper_than_cm: way.depth_cm ?? null, waiting_for_a_person_of: way.visit ?? null, no_answer_from: way.silent ?? [] } : null,
+      ways_out: way ? waysOut(way) : null,
     };
   },
   question: () => question(nearby()),

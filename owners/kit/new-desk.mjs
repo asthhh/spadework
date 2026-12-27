@@ -17,7 +17,7 @@ put('agent-manifest.json', JSON.stringify({
   theme: { primary: '#2a1b12' },
   linking: { protocol: 'nsdeploy-link/v1', exports: [{ network, front_man: network, aliases: [network], url: network }], imports: [], link_updates: { mode: 'browser-local' } },
   deployment: { mode: 'static', self_contained_runtime: true, browser_mock: false, direct_byok: true, direct_mcp_requires_cors: true, public_mcp_facade: false },
-  actions: { version: 1, module: './site-actions.js', bridge: './bridge/action-bridge.html', agentTools: ['check_shape', 'latest_answer', 'our_rules'] },
+  actions: { version: 1, module: './site-actions.js', bridge: './bridge/action-bridge.html', agentTools: ['check_shape', 'what_if', 'latest_answer', 'our_rules'] },
 }, null, 2) + '\n');
 put('index.html', fill(readFileSync(new URL('desk.html.txt', import.meta.url), 'utf8')));
 put('links.json', JSON.stringify({ networks: { [network]: {} } }) + '\n');

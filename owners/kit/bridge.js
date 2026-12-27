@@ -8,7 +8,7 @@ const MEANS = {
   withdrawn: 'We took our yes back. Nobody may dig here on our word.',
 };
 
-// local: the owner's own page, where its agent uses the same three checks.
+// local: the owner's own page, where its agent uses the same four checks.
 export function share(actions, id, folder, local = false) {
   let office;
   const file = async name => { const r = await fetch(new URL(name, folder)); if (!r.ok) throw new Error(`${name} is missing`); return r.text(); };
@@ -28,16 +28,26 @@ export function share(actions, id, folder, local = false) {
     return { ok: true, in_short: short(said, fine, all), owner: owner.name.en, answer: said.answer, until: said.until, ...(said.answer === 'move' ? { nearby_places_that_are_fine: `${fine} of ${all}`, fine_here_if_no_deeper_than_cm: said.max_depth_cm ?? null } : {}) };
   };
 
+  const lost = { ok: false, refused: 'question', say: 'No hole came with this request. The asking site must send it as dig_ask.' };
+
   actions.register({
     ...shared, name: 'check_shape', slyData: { reads: ['dig_ask'], writes: [note] },
-    description: 'Check the hole the other site is asking about against our private map. The hole itself arrives as private data, never in words. With no arguments: our real answer, signed and sent back past you. With depth_cm or tool: a what-if, not signed, to find a change that gets a yes. Returns one word and what it means, never where our line is.',
-    inputSchema: { type: 'object', additionalProperties: false, properties: { depth_cm: { type: 'integer', minimum: 5, maximum: 600, description: 'What if it were this deep? In centimetres.' }, tool: { type: 'string', enum: ['hand', 'machine'], description: 'What if it were dug this way?' } } },
-    execute: async (args, { slyData }) => {
-      const it = await open(), ask = slyData?.dig_ask;
-      if (!ask) return { ok: false, refused: 'question', say: 'No hole came with this request. The asking site must send it as dig_ask.' };
-      if (Object.keys(args).length) return { ...plain(await it.whatIf(ask, args), it.owner), what_if: args, signed: false };
-      const said = await it.ask(ask, 'another site');
+    description: 'Our real answer about the hole the other site is asking about, checked against our private map, signed, and sent back past you. The hole itself arrives as private data, never in words. Returns one word, what it means and what would get a yes, never where our line is.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+    execute: async (_, { slyData }) => {
+      if (!slyData?.dig_ask) return lost;
+      const it = await open(), said = await it.ask(slyData.dig_ask, 'another site');
       return said.refused ? plain(said) : { ...plain(said, it.owner), signed: true, sly_data: { [note]: said.token } };
+    },
+  });
+  actions.register({
+    ...shared, name: 'what_if', slyData: { reads: ['dig_ask'], writes: [] },
+    description: 'What would we say to the same hole at another depth or with another tool? Only for a change that somebody asked about. Not signed, so it is no answer.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: { depth_cm: { type: 'integer', minimum: 5, maximum: 600 }, tool: { type: 'string', enum: ['hand', 'machine'] } } },
+    execute: async (change, { slyData }) => {
+      if (!slyData?.dig_ask) return lost;
+      if (!Object.keys(change).length) return { ok: false, reason: 'Give another depth or tool. For our real answer call check_shape.' };
+      const it = await open(); return { ...plain(await it.whatIf(slyData.dig_ask, change), it.owner), what_if: change, signed: false };
     },
   });
   actions.register({
