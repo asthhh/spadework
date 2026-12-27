@@ -1,0 +1,29 @@
+{
+ "holes": 20000,
+ "seed": 1,
+ "yards": 800,
+ "lines": 3836,
+ "digging_without_asking_hits_a_line_pct": 10.37,
+ "taking_silence_as_yes_when_owners_are_late_1_in_10_still_hits_1_in": 215,
+ "some_owner_late_pct": 34.13,
+ "refused_as_drawn_pct": 28.9,
+ "refused_by_pct": {
+  "gas": 16.21,
+  "water": 1.47,
+  "power": 16.55,
+  "fibre": 10.76
+ },
+ "refused_then_saved_by_one_round_and_a_move_up_to_3_m_pct": 55.88,
+ "mean_move_m": 1.26,
+ "refused_then_saved_only_by_digging_shallower_pct": 26.97,
+ "refused_and_stuck_pct": 17.15,
+ "moves_the_owners_took_back_in_the_second_round": 0,
+ "unlocked": 19009,
+ "unlocked_and_hit_a_line_on_the_map": 0,
+ "unlocked_but_hit_because_the_map_was_off_by_1_sigma_pct": {
+  "0.1 m": 0,
+  "0.2 m": 0.04,
+  "0.3 m": 0.24,
+  "0.5 m": 1.27
+ }
+}

@@ -20,7 +20,8 @@ export function judge(ask, { id, rules }, lines, measure, { today, holds = [] })
   const held = holds.some(h => Math.hypot(...flat(h.at)) < h.radius_m);
   const room = depth => measure(holes, ours, moves, depth, rules.over_cm);
   const guarded = big.length ? measure(holes, big, moves, 1e5, 0) : moves.map(() => 1);
-  const fine = room(ask.depth_cm).map((r, i) => enough(r) && enough(guarded[i]) && !held);
+  // A spare place needs 2 cm more than the hole itself, so that rounding its corners later cannot turn a tick into a no.
+  const fine = room(ask.depth_cm).map((r, i) => enough(r - (i ? .02 : 0)) && enough(guarded[i] - (i ? .02 : 0)) && !held);
   const answer = fine[0] ? 'clear' : held || !enough(guarded[0]) ? 'visit' : 'move';
   const out = { v: ANSWER, owner: id, job: ask.job, answer, ok: fine.slice(1).map(Number).join(''), until: [plusDays(ask.to, 2), plusDays(today, rules.days)].sort()[0] };
   if (answer === 'move' && rules.tell_depth) {                           // would the same hole be fine if it were shallower?

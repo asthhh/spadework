@@ -50,6 +50,10 @@
 </main>
 
 <div class="ground">
+  <section class="layer turf">
+    <h2 data-w="whyTitle"></h2>
+    <ul class="facts-list" id="why"></ul>
+  </section>
   <section class="layer topsoil">
     <div class="words"><h2 data-w="noteTitle"></h2><p data-w="noteText"></p><p data-w="noteMap"></p></div>
     <div class="paper slip" id="slip"></div>
@@ -61,7 +65,7 @@
   </section>
   <p class="line power"><span data-w="pipes.power"></span></p>
   <section class="layer clay" id="talk">
-    <div class="words"><h2 data-w="talkTitle"></h2><p data-w="talkText"></p></div>
+    <div class="words"><h2 data-w="talkTitle"></h2><p data-w="talkText"></p><p data-w="sayingsNote"></p><div class="sayings" id="sayings"></div></div>
     <div class="paper talk"><p id="assistant-status" role="status"></p>
       <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div></div>
   </section>
@@ -72,8 +76,8 @@
   </section>
   <p class="line water"><span data-w="pipes.water"></span></p>
   <section class="layer rock">
-    <div class="words"><h2 data-w="numbersTitle"></h2><div id="numbers"></div></div>
-    <div class="words"><h2 data-w="cannotTitle"></h2><div id="cannot"></div></div>
+    <div class="words"><h2 data-w="cannotTitle"></h2><ul id="cannot"></ul></div>
+    <div><h2 data-w="numbersTitle"></h2><ul class="facts-list" id="numbers"></ul><p class="foot"><a href="https://github.com/asthhh/spadework">github.com/asthhh/spadework</a></p></div>
   </section>
 </div>
 <script type="module" src="js/page.js"></script>

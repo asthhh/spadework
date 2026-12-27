@@ -40,7 +40,8 @@ export class Office {
   }
 
   async #give(claims, ask, seen) {
-    const answer = { ...claims, n: ((await this.store.last(ask.job))?.n || 0) + 1, at: this.now().toISOString() };
+    // n only ever goes up, so the newest answer wins. It follows the clock: an owner that lost its log still counts on from here.
+    const answer = { ...claims, n: Math.max(((await this.store.last(ask.job))?.n || 0) + 1, this.now().getTime()), at: this.now().toISOString() };
     const row = { ...answer, token: await sign(answer, this.key) };
     await this.store.add(row, ask, seen);
     return row;

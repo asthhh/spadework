@@ -10,7 +10,7 @@ const none = { type: 'object', properties: {}, additionalProperties: false };
 // Signed answers that owners' own agents sent back arrive as private data. File them before anyone looks at the lock.
 async function filed(slyData = {}) {
   const tokens = Object.fromEntries(NOTES.filter(k => typeof slyData[k] === 'string').map(k => [k.replace('_answer', ''), slyData[k]]));
-  if (Object.keys(tokens).length) await Page.take_in(tokens, token => readAnswer(token, Page.tools.owners.list));
+  if (Object.keys(tokens).length) await Page.takeIn(tokens, token => readAnswer(token, Page.tools.owners.list));
 }
 const withQuestion = result => ({ ...result, sly_data: { dig_ask: Page.question() } });
 

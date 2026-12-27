@@ -28,6 +28,7 @@ export function makeStreet(count, roll) {
     into('power', house.x + pick(6, 7.5), cm(50, 65));
     into('fibre', house.x + pick(8, 9.7), cm(30, 45));
     if (roll() < .25) { const y = pick(21, 28); add(roll() < .6 ? 'power' : 'fibre', [[house.x + pick(1, 9), house.y + house.d], [x + pick(2, 20), y]], cm(35, 55), 'to a shed'); }
+    if (roll() < .3) add('water', [[house.x + pick(1, 9), house.y + house.d], [x + pick(2, 20), pick(21, 27)]], cm(40, 70), 'to a garden tap');
     if (roll() < .12) { const y = pick(20, 29); add(roll() < .5 ? 'power' : 'fibre', [[x, y], [x + PLOT.w, y + pick(-1, 1)]], cm(45, 70), 'across the back gardens'); }
     if (roll() < .15) { const s = pick(1, 5), near = pick(.1, 1.2); add('gas', [[x + near + .6, -ROAD.gas], [x + near, s], [x + near - .3, s + pick(3, 7)], [x - 3, s + 9]], cm(60, 80), 'old branch to the neighbour'); }
   }

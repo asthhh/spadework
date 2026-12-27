@@ -27,7 +27,8 @@ const log = new Log(() => drawLog());
 const today = () => plusDays(new Date().toISOString().slice(0, 10), S.days);
 const name = id => owners.list.owners.find(o => o.id === id).name[S.lang], day = d => dayText(S.lang, d);
 const sight = () => decide({ job: S.job.id, shape: S.shape, to: S.job.to }, owners.ids, S.got, today());
-const question = moves => toAsk(S.job, S.yard, moves);
+// Every question carries the same list of nearby places, worked out from the job, so an answer always fits its question.
+const nearby = () => spares(S.job, S.yard), question = (moves = []) => toAsk(S.job, S.yard, moves);
 
 function yardAt(number) {
   const i = street.plots.findIndex(p => p.number === number), p = street.plots[i], shift = q => ({ ...q, x: cm(q.x - p.x) });
@@ -50,7 +51,7 @@ function plan() {
   if (answers.length < owners.ids.length) return { silent: p.rows.filter(r => r.why === 'silent').map(r => r.owner) };
   const visit = p.rows.find(r => r.why === 'visit' || r.why === 'withdrawn');
   if (visit) return { visit: visit.owner };
-  const places = shared(S.asked.moves, answers);
+  const places = shared(nearby(), answers);
   return { move: places[0] || null, places, depth_cm: shallower(answers) };
 }
 
@@ -101,7 +102,7 @@ function drawFacts() {
 function drawSlip(p) {
   const last = [...p.rows].map(r => r.answer).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1), a = last.find(x => x.answer !== 'clear') || last[0], box = $('#slip');
   if (!a) { box.replaceChildren(el('p', { textContent: W.logEmpty })); return; }
-  const ok = [...(a.ok || '')], lines = [[W.slip.owner, name(a.owner)], [W.slip.job, a.job], [W.slip.shape, a.shape], [W.slip.answer, W.says[a.answer]], ok.length && [W.slip.ok, W.of(ok.filter(c => c === '1').length, ok.length)], [W.slip.until, day(a.until)], [W.slip.n, a.n], [W.slip.by, W.by[a.by] || ''], [W.slip.sig, `${S.tokens.get(`${a.owner} ${a.job} ${a.n}`)?.split('.')[2].slice(0, 28)}… ${W.sigOk}`]];
+  const ok = [...(a.ok || '')], lines = [[W.slip.owner, name(a.owner)], [W.slip.job, a.job], [W.slip.shape, a.shape], [W.slip.answer, W.says[a.answer]], ok.length && [W.slip.ok, W.of(ok.filter(c => c === '1').length, ok.length)], [W.slip.until, day(a.until)], [W.slip.n, `${day(a.at.slice(0, 10))}, ${a.at.slice(11, 19)} UTC`], [W.slip.by, W.by[a.by] || ''], [W.slip.sig, `${S.tokens.get(`${a.owner} ${a.job} ${a.n}`)?.split('.')[2].slice(0, 28)}… ${W.sigOk}`]];
   box.replaceChildren(el('dl', {}, ...lines.filter(Boolean).flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])));
 }
 function drawLog(wrong = 0) {
@@ -110,7 +111,7 @@ function drawLog(wrong = 0) {
     return W.log[l.what](...(l.what === 'drew' ? [allOf(l.data)] : a));
   };
   const box = $('#log');
-  box.replaceChildren(...(log.lines.length ? log.lines.map(l => el('li', { className: l.n === wrong ? 'wrong' : '' }, el('i', { textContent: l.n }), say(l), el('code', { textContent: (l.print || '').slice(0, 7) }))) : [el('li', {}, '', W.logEmpty)]));
+  box.replaceChildren(...(log.lines.length ? log.lines.map(l => el('li', { className: l.n === wrong ? 'wrong' : '' }, el('i', { textContent: l.n }), say(l), el('code', { textContent: (l.print || '').slice(0, 7) }))) : [el('li', { className: 'empty', textContent: W.logEmpty })]));
   box.scrollTop = box.scrollHeight;
 }
 function texts() {
@@ -119,6 +120,9 @@ function texts() {
   $('#words').placeholder = W.sample; $('#words').rows = W.sample.length > 62 ? 3 : 2;
   $('.langs').replaceChildren(...Object.entries(LANGS).map(([code, text]) => { const b = el('button', { type: 'button', textContent: text, lang: code }); b.dataset.lang = code; b.setAttribute('aria-pressed', code === S.lang); return b; }));
   $('#which').replaceChildren(...street.plots.map(p => el('option', { value: p.number, textContent: p.number === 16 ? `16 (${W.bigCable})` : p.number, selected: p.number === S.yard.number })));
+  const fact = ([big, text, source, url]) => el('li', {}, el('b', { textContent: big }), el('span', { textContent: text }), url && el('a', { href: url, textContent: source }));
+  $('#why').replaceChildren(...W.facts.map(fact)); $('#numbers').replaceChildren(...W.numbers.map(fact)); $('#cannot').replaceChildren(...W.cannot.map(t => el('li', { textContent: t })));
+  $('#sayings').replaceChildren(...W.sayings.map(t => el('button', { type: 'button', textContent: t, onclick: () => { const box = $('#ns-input'); if (window.spadeworkAssistant?.ready) window.spadeworkAssistant.say(t); else if (box) { box.value = t; $('#agent-app details.ns-settings, #agent-app details')?.setAttribute('open', ''); box.focus(); } } })));
   $('#desks').replaceChildren(...owners.ids.map(id => { const a = el('a', { href: owners.site(id) }, el('b', { textContent: name(id) }), el('span', { textContent: W.deskLink })); a.style.setProperty('--c', `var(--${id})`); return el('li', {}, a); }));
 }
 
@@ -160,7 +164,7 @@ export const Page = {
       ways_out: way ? { places_all_owners_accept: (way.places || []).slice(0, 8).map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), closer_to_tree_m: treeGap(m) })), or_no_deeper_than_cm: way.depth_cm ?? null, waiting_for_a_person_of: way.visit ?? null, no_answer_from: way.silent ?? [] } : null,
     };
   },
-  question: () => question(S.asked?.moves || []),
+  question: () => question(nearby()),
   // Draws or changes the job. Every change makes the old answers worthless, because they were for another hole.
   async set(part, where = '') {
     if (S.started) return { ok: false, reason: 'You are already digging. Press Done first.' };
@@ -194,15 +198,19 @@ export const Page = {
     const fits = Page.checkAsk();
     if (!fits.ok) return fits;
     if (S.waiting.size) return { ok: false, reason: 'The owners are being asked right now.' };
-    const moves = spares(S.job, S.yard), ask = question(moves), shape = await fingerprint(ask);
-    S.shape = shape; S.asked = { shape, moves }; S.first ||= { ...S.job }; S.said = {}; S.waiting = new Set(owners.ids);
+    const ask = question(nearby()), shape = await fingerprint(ask);
+    S.shape = shape; S.asked = { shape }; S.first ||= { ...S.job }; S.said = {}; S.waiting = new Set(owners.ids);
     log.add('asked', [owners.ids.length], { job: ask.job, shape }); draw();
     await owners.ask(ask, file);
     noteLock(); draw();
     return { ok: true, ...Page.state() };
   },
   // Files signed answers that agents brought back from owners' own agents. Same check, same rule.
-  async take_in(tokens, read) { for (const [id, token] of Object.entries(tokens)) { const r = await read(token); await file(id, r.answer && r.owner !== id ? { why: 'mismatch' } : r); } noteLock(); draw(); },
+  async takeIn(tokens, read) {
+    S.asked ||= { shape: S.shape }; S.first ||= { ...S.job };
+    for (const [id, token] of Object.entries(tokens)) { const r = await read(token); await file(id, r.answer && r.owner !== id ? { why: 'mismatch' } : r); }
+    await noteLock(); draw();
+  },
   async goTo(i = 0) {
     const move = plan()?.places?.[i];
     if (!move) return { ok: false, reason: 'There is no such place. Read the yard again.' };
