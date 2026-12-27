@@ -45,6 +45,8 @@ The formats are written down in [contract/README.md](contract/README.md), with [
 
 ## The agents
 
+![A talk with the agents. Under the answers stands the lock's own line: Locked. 3 of 4 say yes.](docs/6-say-it.png)
+
 | Agent | What it does | What it cannot do |
 | --- | --- | --- |
 | `front_desk` | Takes the visitor's words, calls the others, explains the answers | Open the lock |
