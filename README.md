@@ -48,11 +48,11 @@ The formats are written down in [contract/README.md](contract/README.md), with [
 | Agent | What it does | What it cannot do |
 | --- | --- | --- |
 | `front_desk` | Takes the visitor's words, calls the others, explains the answers | Open the lock |
-| `job_clerk` | Turns "eight posts on the left, 80 cm" into an exact job, asks for what is missing | Choose a depth |
+| `job_clerk` | Turns "eight posts on the left, 80 cm" into an exact job, asks for what is missing | Choose a depth: the page reads the visitor's words too, and refuses a depth that nobody said |
 | `mover` | Picks a place from the list all owners accept, by the visitor's wishes | Make up a place |
 | `gas_desk`, `water_desk`, `power_desk`, `fibre_desk` | Each on its owner's own site: explains its answer and looks for a change that gets a yes | See the asker's name, give away the map, or answer differently from its own check |
 
-The exact hole goes to an owner's agent, and the signed note comes back, as private data (`sly_data`) that no model reads. In a scripted run of all agents, none of 29 model requests held a signature or a coordinate. The model can talk, choose and ask. It has no tool that unlocks anything, because no such operation exists.
+The exact hole goes to an owner's agent, and the signed note comes back, as private data (`sly_data`) that no model reads. In a scripted run of all agents, none of 29 model requests held a signature or a coordinate. The model can talk, choose and ask. It has no tool that unlocks anything, because no such operation exists. Under its newest answer stands the lock's own line, worked out from the signatures, so a model never has the last word.
 
 The visitor is asked before the owners are, before each owner's agent is called, and before "I start digging" is written down.
 
@@ -73,7 +73,7 @@ Both pass the same test, and on 300 random holes per owner both gave exactly the
 
 ## What was checked
 
-`node --test "tests/*.test.mjs"` runs 27 tests, the owners' and the model's servers included. `node eval/holes.mjs` repeats the numbers below ([eval/holes.json](eval/holes.json)) with the code the site runs.
+`node --test "tests/*.test.mjs"` runs 29 tests, the owners' and the model's servers included. `node eval/holes.mjs` repeats the numbers below ([eval/holes.json](eval/holes.json)) with the code the site runs.
 
 | 20,000 made-up holes in 800 made-up yards | |
 | --- | --- |

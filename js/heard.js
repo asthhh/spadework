@@ -15,3 +15,6 @@ export function heard(words, part, job, deep, now = new Date()) {
   const words_win = Object.keys(numbers).filter(k => told[k] !== undefined && told[k] !== numbers[k]);
   return { part: given({ tool, ...told, ...numbers, kind }), where: where || (spot ? '' : side), words_win };
 }
+
+// "Can I start digging now?" is a question. "I am starting now" is not. An agent may not take the first for the second.
+export const asks = words => /[?？]|\b(can|may|could|should|shall|am) (i|we)\b|\bis it\b|можно|могу|пора ли|бола (ма|ала)|болады ма|аламын ба|аламыз ба/i.test(String(words));

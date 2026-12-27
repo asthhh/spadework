@@ -76,6 +76,7 @@ export class AssistantMount {
           ? `This site lends you a small model, ${AssistantMount.LENT_MODEL}, for a few questions a day. For longer talks, add your own AI key in AI model settings below.`
           : "Assistant connected to this page.";
       AssistantMount.nameLentModel();
+      AssistantMount.lastWord();
       if (!needsKey) {
         AssistantMount.greet();
       }
@@ -105,6 +106,17 @@ export class AssistantMount {
         kept = value;
       },
     });
+  }
+
+  /**
+   * Put the lock's own line under the chat's newest answer. js/page.js works it out from the
+   * signed answers, so whatever a model wrote, it does not have the last word.
+   */
+  static lastWord() {
+    const line = document.createElement("p");
+    line.id = "lock-line";
+    document.querySelector(".ns-inputbar").before(line);
+    Page.tools.draw();
   }
 
   /**
@@ -279,7 +291,7 @@ export class AssistantMount {
    * :return: Details by label, {refusal: reason}, or {} when the action has none.
    */
   static reviewDetails(action, args) {
-    const check = action === "ask_owners" ? Page.checkAsk() : action === "start_digging" ? Page.checkStart(args.expectedVersion) : null;
+    const check = action === "ask_owners" ? Page.checkAsk() : action === "start_digging" ? Page.checkStart(args.expectedVersion, args.words) : null;
     if (!check) {
       return {};
     }

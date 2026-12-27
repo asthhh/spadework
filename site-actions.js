@@ -38,8 +38,8 @@ const ACTIONS = [
     inputSchema: { type: 'object', additionalProperties: false, properties: { place: { type: 'integer', minimum: 0, maximum: 63, description: 'The place\'s number in ways_out.' }, shallower: { type: 'boolean', description: 'true: stay here and take the depth from ways_out. Then give no place.' } } },
     execute: async ({ place, shallower }) => withQuestion(shallower ? await Page.goShallow() : place === undefined ? { ok: false, reason: 'Give the number of a place in ways_out, or shallower: true.' } : await Page.goTo(place)) },
   { name: 'start_digging', effect: 'irreversible',
-    description: 'Record that the visitor starts digging now. The page refuses while any owner has not said yes to this exact hole. Only when the visitor says "I am starting now". A question, such as "Can I start?", is not that. Call read_yard first in the same turn for the version.',
-    inputSchema: { type: 'object', additionalProperties: false, required: ['expectedVersion'], properties: { expectedVersion: { type: 'integer', minimum: 0 } } },
-    execute: ({ expectedVersion }) => Page.start(expectedVersion) },
+    description: 'Record that the visitor starts digging now, because they said so. The page reads their words and refuses a question, such as "Can I start?", which you answer from read_yard. It also refuses while any owner has not said yes to this exact hole. Call read_yard first in the same turn for the version.',
+    inputSchema: { type: 'object', additionalProperties: false, required: ['words', 'expectedVersion'], properties: { words: { type: 'string', maxLength: 500, description: 'What the visitor said, word for word.' }, expectedVersion: { type: 'integer', minimum: 0 } } },
+    execute: ({ words, expectedVersion }) => Page.start(expectedVersion, words) },
 ];
 export function registerActions(actions) { [...ACTIONS, ...SHARED].forEach(a => actions.register(a)); }

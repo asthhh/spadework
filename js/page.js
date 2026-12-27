@@ -6,7 +6,7 @@ import { plusDays } from '../owners/kit/answer.js';
 import { Owners } from './ask.js';
 import { Garden } from './garden.js';
 import { complete, holes, keepIn, KINDS, misfit, newId, place, cm, toAsk } from './job.js';
-import { heard } from './heard.js';
+import { asks, heard } from './heard.js';
 import { Log } from './log.js';
 import { pack } from './pass.js';
 import { heading, shallower, shared, spares } from './moves.js';
@@ -67,6 +67,8 @@ function draw() {
   const yes = p.rows.filter(r => r.open).length, bad = p.rows.find(r => !r.open);
   $('#state').textContent = late ? W.stop : S.started ? W.started : p.open ? W.unlocked(day(p.until)) : W.locked;
   $('#state-note').textContent = late ? W.stopNote(name(bad.owner)) : S.started ? W.startedNote : p.open ? W.only(allOf(S.job)) : !S.asked ? W.none : W.yes(yes, p.rows.length);
+  const last = $('#lock-line');   // under the newest answer in the chat, so no model has the last word
+  if (last) { last.className = late ? 'is-stop' : p.open ? 'is-open' : ''; last.textContent = [$('#state'), $('#state-note')].map(n => n.textContent.replace(/\.$/, '')).join('. ') + '.'; }
   $('#owners').replaceChildren(...p.rows.map(row));
   drawNext(p, way);
   drawFacts(); drawSlip(p); tries.draw(W);
@@ -246,8 +248,9 @@ export const Page = {
   async nudge(dx, dy) { S.job = keepIn({ ...S.job, x: S.job.x + dx, y: S.job.y + dy }, S.yard); await changed(['moved']); noteLock(); return { ok: true }; },
   async turn() { S.job = keepIn({ ...S.job, turn: (S.job.turn + 45) % 180 }, S.yard); await changed(['moved']); noteLock(); return { ok: true }; },
   // Only an open lock lets anyone start, and only for the hole the caller saw.
-  checkStart(version) {
+  checkStart(version, words = '') {
     const p = sight();
+    if (asks(words)) return { ok: false, reason: 'That is a question, not a start, so nothing was written down. Do not call this again. Say who said yes, for which job and until when.' };
     if (S.started) return { ok: false, reason: 'You have started already.' };
     if (!p.open) return { ok: false, reason: 'The spade is locked. Not every owner has said yes to this exact hole.' };
     if (version !== undefined && version !== S.version) return { ok: false, reason: 'The job changed since you looked. Read the state again.' };
@@ -259,7 +262,7 @@ export const Page = {
     if (S.started) return { ok: false, reason: 'You are already digging.' };
     return { ok: true, details: { 'Job': allOf(S.job), 'Days': days(S.job), 'Goes to': owners.ids.map(name).join(', ') } };
   },
-  start(version) { const c = Page.checkStart(version); if (!c.ok) return c; S.started = true; log.add('started', [], { job: S.job.id, shape: S.shape }); draw(); return { ok: true, digging: allOf(S.job), until: c.until }; },
+  start(version, words) { const c = Page.checkStart(version, words); if (!c.ok) return c; S.started = true; log.add('started', [], { job: S.job.id, shape: S.shape }); draw(); return { ok: true, digging: allOf(S.job), until: c.until }; },
   done() { S.started = false; log.add('done'); draw(); return { ok: true }; },
   // Has any owner changed its mind? watch() below looks again by itself.
   async refresh() {
@@ -299,7 +302,7 @@ async function watch() {
 
 // ---- start ------------------------------------------------------------------------------------------------------------
 // The page's own example, as a visitor finds it: nobody has said a depth, and nobody has been asked.
-function begin() { S.job = { ...place(complete(parse(WORDS.en.sample, new Date(`${today()}T12:00:00`)).job), S.yard, 'left'), id: newId() }; S.deep = false; }
+function begin() { S.job = { ...place(complete(parse(WORDS.en.sample, new Date(`${today()}T12:00:00`)).job), S.yard, 'left'), id: newId() }; S.deep = S.started = false; }
 async function start() {
   const load = async f => (await fetch(new URL(f, base))).json(), [list, town] = await Promise.all([load(townList), load('town/street.json')]);
   street = town; owners = new Owners(list, base); tries = new Tries(Page);

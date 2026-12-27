@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { askProblem, b64, fingerprint, holesOf, newKeys, readAnswer, sign, unb64 } from '../contract/dig.js';
-import { heard } from '../js/heard.js';
+import { asks, heard } from '../js/heard.js';
 import { complete, KINDS, misfit, newId, place, toAsk } from '../js/job.js';
 import { Log } from '../js/log.js';
 import { shallower, shared, spares } from '../js/moves.js';
@@ -219,4 +219,5 @@ test('an agent cannot make up a depth, and what was said wins over what it heard
   assert.match(heard('make it work', { depth_cm: 30 }, job, true, now).reason, /how deep/); assert.match(heard('I want to dig', {}, job, false, now).reason, /what to dig/);
   assert.deepEqual(heard('make it ten posts', { count: 10 }, job, true, now).part, { count: 10, kind: 'posts' }); assert.deepEqual(heard('move it to Friday', {}, job, true, now).part, { from: '2027-01-01', to: '2027-01-01' });
   const spot = heard('a tree 2 m from the left border, 60 cm deep', { kind: 'tree', x: 2, y: 5 }, job, false, now); assert.equal(spot.where, ''); assert.equal(spot.part.x, 2);
+  for (const t of ['Can I start digging now?', 'may I begin', 'Можно копать?', 'Қазуға бола ма?']) assert.ok(asks(t), t); for (const t of ['I am starting now', 'Начинаю копать', 'Қазуды бастаймын']) assert.ok(!asks(t), t);
 });

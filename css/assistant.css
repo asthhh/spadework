@@ -72,6 +72,11 @@
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
 #agent-app .ns-consent-actions button { white-space: nowrap; }
 
+/* The lock's own line under the newest answer, worked out from the signatures. */
+#assistant-status { margin-bottom: .8rem; }
+#lock-line { margin: 0; padding: .6rem 1rem .5rem; border-top: 1px solid var(--ns-border); font: 700 .98rem/1.35 Overpass, sans-serif; color: #b3261e; }
+#lock-line.is-open { color: var(--open); }
+
 /* site.js and the runtime add their confirmation dialogs to <body>, outside #agent-app.
    Site h2 rules reach the heading, and the two buttons touch. A right margin keeps
    wrapped buttons lined up on the left. */

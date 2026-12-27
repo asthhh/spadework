@@ -9,11 +9,11 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: node --test "tests/*.test.mjs"
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with: { dotnet-version: 8.0.x }
       - name: The C# server answers like the kit
         run: |
@@ -24,11 +24,11 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: cognizant-ai-labs/agentic-web
-          ref: a5efcf59148e
+          ref: a5efcf59148eebb7f37a97874532f9f6d03637df
           path: agentic-web
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: node agentic-web/conformance/check_site.mjs https://asthhh.github.io/spadework/
