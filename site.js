@@ -291,7 +291,7 @@ export class AssistantMount {
    * :return: Details by label, {refusal: reason}, or {} when the action has none.
    */
   static reviewDetails(action, args) {
-    const check = action === "ask_owners" ? Page.checkAsk() : action === "start_digging" ? Page.checkStart(args.expectedVersion, args.words) : null;
+    const check = action === "ask_owners" ? Page.checkAsk(false) : action === "start_digging" ? Page.checkStart(args.expectedVersion, args.words) : null;
     if (!check) {
       return {};
     }

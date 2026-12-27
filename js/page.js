@@ -266,8 +266,10 @@ export const Page = {
     if (version !== undefined && version !== S.version) return { ok: false, reason: 'The job changed since you looked. Read the state again.' };
     return { ok: true, details: { 'Job': allOf(S.job), 'Said yes': p.rows.map(r => name(r.owner)).join(', '), 'Until': day(p.until), 'First hole': 'With hand tools, whatever anyone says' }, until: p.until };
   },
-  checkAsk() {
+  // again: a person may ask the same question twice. An agent gets the answers it already has.
+  checkAsk(again = true) {
     const wrong = misfit(S.job, S.yard);
+    if (!again && S.asked?.shape === S.shape && owners.ids.every(id => S.got.some(a => a.owner === id && a.shape === S.shape && a.job === S.job.id))) return { ok: false, reason: 'All owners have answered about exactly this hole, and it has not changed. Tell the visitor what they said, from read_yard. Ask again after it was moved or changed.' };
     if (wrong) return { ok: false, reason: W.misfit[wrong] };
     if (S.started) return { ok: false, reason: 'You are already digging.' };
     return { ok: true, details: { 'Job': allOf(S.job), 'Days': days(S.job), 'Goes to': owners.ids.map(name).join(', ') } };

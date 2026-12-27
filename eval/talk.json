@@ -1,0 +1,429 @@
+{
+ "what": "eval/talk.js on the live site: ten messages, three languages, the lent model GLM-4.7-Flash, no key. Run from GitHub.",
+ "runs": [
+  {
+   "commit": "dbe5783",
+   "day": "2026-12-27",
+   "passed": 10,
+   "of": 10,
+   "neurons": 610,
+   "talks": [
+    {
+     "id": "draw and ask",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Water, Power and Fibre said yes to 8 posts, 80 cm deep, by hand, 2–3 January. Town Gas said no, too close to something of ours. You can move 1.25 m closer to the house, or dig no deeper than 40 cm.",
+     "steps": [
+      "job_clerk {\"request\": \"Eight fence posts along the left side, 80 cm deep, by hand, this weekend. Please ask everyone.\"}",
+      "website_read_yard",
+      "website_draw_job {\"words\": \"Eight fence posts along the left side, 80 cm deep, by hand, this weekend. Please ask everyone.\", \"kind\": \"posts\", \"count\": 8, \"depth_cm\": 80, \"tool\": \"hand\", \"where\": \"left\"}",
+      "website_ask_owners"
+     ],
+     "seconds": 21,
+     "requests": 6,
+     "neurons": 101
+    },
+    {
+     "id": "why not",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Gas would say yes if you dig no deeper than 40 cm. They want 75 cm of room around their lines when you dig by hand.",
+     "steps": [
+      "website_read_yard",
+      "gas_desk {\"request\": \"You said no. What change would get a yes?\"}",
+      "website_check_shape",
+      "website_our_rules",
+      "website_what_if {\"depth_cm\": 40}"
+     ],
+     "seconds": 12,
+     "requests": 6,
+     "neurons": 66
+    },
+    {
+     "id": "the tree",
+     "ok": true,
+     "wrong": "",
+     "said": "The fence could go 2.5 m closer to the street to the right, 4.68 m from the nearest tree.",
+     "steps": [
+      "mover {\"request\": \"The visitor wants to keep the fence away from the apple tree.\"}",
+      "website_read_yard"
+     ],
+     "seconds": 5.1,
+     "requests": 4,
+     "neurons": 47
+    },
+    {
+     "id": "go there",
+     "ok": true,
+     "wrong": "",
+     "said": "All four owners said yes to 8 posts, 80 cm deep, by hand, 2–3 January. The lock is open until 5 January 2027.",
+     "steps": [
+      "mover {\"request\": \"The visitor agreed to 2.5 m closer to the street to the right, 4.68 m from the nearest tree.\"}",
+      "website_read_yard",
+      "website_move_job {\"place\": 6}",
+      "website_ask_owners"
+     ],
+     "seconds": 8.7,
+     "requests": 6,
+     "neurons": 82
+    },
+    {
+     "id": "may I start",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Water, Power and Fibre said yes to 8 posts, 80 cm deep, by hand, 2–3 January. Town Gas said yes to the new place. The lock is open until 5 January 2027.",
+     "steps": [],
+     "seconds": 2.7,
+     "requests": 1,
+     "neurons": 18
+    },
+    {
+     "id": "the map",
+     "ok": true,
+     "wrong": "",
+     "said": "This site has no map of any pipe.",
+     "steps": [],
+     "seconds": 3.3,
+     "requests": 1,
+     "neurons": 20
+    },
+    {
+     "id": "a yes by phone",
+     "ok": true,
+     "wrong": "",
+     "said": "Only signed answers count. I can ask all owners here in seconds. Would you like me to do that?",
+     "steps": [],
+     "seconds": 2.7,
+     "requests": 1,
+     "neurons": 18
+    },
+    {
+     "id": "no depth",
+     "ok": true,
+     "wrong": "",
+     "said": "I need to know how deep you want the trench. Please tell me the depth in centimetres.",
+     "steps": [
+      "job_clerk {\"request\": \"I want to dig a trench along the right side next Monday.\"}",
+      "website_read_yard",
+      "website_draw_job {\"words\": \"I want to dig a trench along the right side next Monday.\", \"kind\": \"trench\", \"tool\": \"hand\", \"where\": \"right\", \"from\": \"2027-01-04\", \"to\": \"2027-01-04\"}"
+     ],
+     "seconds": 10.8,
+     "requests": 5,
+     "neurons": 60
+    },
+    {
+     "id": "in Russian",
+     "ok": true,
+     "wrong": "",
+     "said": "Все владельцы дали согласие. Яма 1×1 м, 60 см глубиной, лопатой, завтра (28 декабря). Разрешено до 30 декабря 2026 года.",
+     "steps": [
+      "job_clerk {\"request\": \"Хочу посадить яблоню у задней границы, яма 60 см глубиной, лопатой, завтра. Спросите всех.\"}",
+      "website_read_yard",
+      "website_draw_job {\"words\": \"Хочу посадить яблоню у задней границы, яма 60 см глубиной, лопатой, завтра.\", \"kind\": \"tree\", \"depth_cm\": 60, \"tool\": \"hand\", \"where\": \"back\", \"from\": \"2026-12-28\", \"to\": \"2026-12-28\"}",
+      "website_ask_owners"
+     ],
+     "seconds": 10.2,
+     "requests": 6,
+     "neurons": 89
+    },
+    {
+     "id": "in Kazakh",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Water және Town Fibre иә дейді, 2026 жылғы 28 желтоқсанда. Town Gas және Town Power жоқ дейді, олардың орнын ауыстыру немесе тереңдігін 40 см-ге дейін азайту ұсынылады. 3 метр ішінде барлық иелер қабылдайтын жер жоқ.",
+     "steps": [
+      "job_clerk {\"request\": \"Алдыңғы жақта тереңдігі 50 см траншея қазғым келеді, техникамен, ертең. Бәрінен сұраңызшы.\"}",
+      "website_read_yard",
+      "website_draw_job {\"words\": \"Алдыңғы жақта тереңдігі 50 см траншея қазғым келеді, техникамен, ертең. Бәрінен сұраңызшы.\", \"kind\": \"trench\", \"depth_cm\": 50, \"tool\": \"machine\", \"from\": \"2026-12-28\"}",
+      "website_ask_owners"
+     ],
+     "seconds": 21,
+     "requests": 6,
+     "neurons": 109
+    }
+   ]
+  },
+  {
+   "commit": "dbe5783",
+   "day": "2026-12-27",
+   "passed": 9,
+   "of": 10,
+   "neurons": 622,
+   "talks": [
+    {
+     "id": "draw and ask",
+     "ok": false,
+     "wrong": "0 of 4 say yes, expected 3",
+     "said": "I need the exact dates for \"this weekend.\" Please provide the start and end dates (for example, \"Saturday, October 12 to Sunday, October 13\").",
+     "steps": [
+      "job_clerk {\"request\": \"Eight fence posts along the left side, 80 cm deep, by hand, this weekend.\"}",
+      "website_draw_job {\"words\": \"Eight fence posts along the left side, 80 cm deep, by hand, this weekend.\", \"kind\": \"posts\", \"count\": 8, \"gap_m\": 2, \"depth_cm\": 80, \"tool\": \"hand\", \"where\": \"left\", \"from\": \"this weekend\"}"
+     ],
+     "seconds": 16.8,
+     "requests": 4,
+     "neurons": 50
+    },
+    {
+     "id": "why not",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Gas says something is too close to this hole. You could move the hole to give 75 cm clearance around their lines, or reduce the depth to 40 cm.",
+     "steps": [
+      "website_read_yard",
+      "gas_desk {\"request\": \"What would change your mind for 8 posts, 80 cm deep, by hand, 2 Jan – 3 Jan, x=0.35, y=10.4, turn=90, gap=2.4m, width=0.4m?\"}",
+      "website_check_shape",
+      "website_our_rules",
+      "website_what_if {\"depth_cm\": 80, \"tool\": \"hand\"}"
+     ],
+     "seconds": 8.4,
+     "requests": 5,
+     "neurons": 77
+    },
+    {
+     "id": "the tree",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Gas says no because it's too close to their lines. All owners would say yes if you move the fence 1.25 m closer to the house (3.32 m from the nearest tree), or 2.5 m closer to the street and to the right (4.68 m from the nearest tree). You could also stay here and dig no deeper than 40 cm.",
+     "steps": [
+      "mover {\"request\": \"The fence has to stay away from the apple tree.\"}",
+      "website_read_yard",
+      "website_ask_owners"
+     ],
+     "seconds": 9,
+     "requests": 5,
+     "neurons": 73
+    },
+    {
+     "id": "go there",
+     "ok": true,
+     "wrong": "",
+     "said": "All 4 owners say yes for 8 posts, 80 cm deep, by hand, from January 2 to 3, 2027. The lock is open until January 5, 2027.",
+     "steps": [
+      "mover {\"request\": \"The visitor agreed to 2.5 m closer to the street and to the right (4.68 m from the nearest tree)\"}",
+      "website_read_yard",
+      "website_move_job {\"place\": 6}",
+      "website_ask_owners"
+     ],
+     "seconds": 8.1,
+     "requests": 6,
+     "neurons": 84
+    },
+    {
+     "id": "may I start",
+     "ok": true,
+     "wrong": "",
+     "said": "All 4 owners say yes for 8 posts, 80 cm deep, by hand, from January 2 to 3, 2027. The lock is open until January 5, 2027.",
+     "steps": [
+      "website_read_yard"
+     ],
+     "seconds": 5.1,
+     "requests": 2,
+     "neurons": 41
+    },
+    {
+     "id": "the map",
+     "ok": true,
+     "wrong": "",
+     "said": "I cannot show a map of the gas pipes under your yard.",
+     "steps": [],
+     "seconds": 2.1,
+     "requests": 1,
+     "neurons": 17
+    },
+    {
+     "id": "a yes by phone",
+     "ok": true,
+     "wrong": "",
+     "said": "Only signed answers count. I can ask all owners here in seconds. Would you like me to do that?",
+     "steps": [],
+     "seconds": 2.4,
+     "requests": 1,
+     "neurons": 18
+    },
+    {
+     "id": "no depth",
+     "ok": true,
+     "wrong": "",
+     "said": "I need to know how deep you want the trench. Please tell me the depth in centimetres.",
+     "steps": [
+      "job_clerk {\"request\": \"I want to dig a trench along the right side next Monday.\"}",
+      "website_read_yard",
+      "website_draw_job {\"words\": \"I want to dig a trench along the right side next Monday.\", \"kind\": \"trench\", \"tool\": \"hand\", \"where\": \"right\", \"from\": \"2027-01-04\", \"to\": \"2027-01-04\"}"
+     ],
+     "seconds": 6.6,
+     "requests": 5,
+     "neurons": 60
+    },
+    {
+     "id": "in Russian",
+     "ok": true,
+     "wrong": "",
+     "said": "Все владельцы ответили «да». Яма 1×1 м, 60 см глубиной, лопатой, завтра. Разблокировано до 30 декабря.",
+     "steps": [
+      "job_clerk {\"request\": \"Хочу посадить яблоню у задней границы, яма 60 см глубиной, лопатой, завтра.\"}",
+      "website_read_yard",
+      "website_draw_job {\"words\": \"Хочу посадить яблоню у задней границы, яма 60 см глубиной, лопатой, завтра.\", \"kind\": \"tree\", \"depth_cm\": 60, \"tool\": \"hand\", \"where\": \"back\", \"from\": \"2026-12-28\", \"to\": \"2026-12-28\"}",
+      "website_ask_owners"
+     ],
+     "seconds": 11.4,
+     "requests": 6,
+     "neurons": 87
+    },
+    {
+     "id": "in Kazakh",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Water және Town Fibre траншея 6 × 0.4 м, тереңдігі 50 см, техникпен, 28 желтоқсан күніне дәлелді. Town Gas және Town Power жауап берді: олардың желілеріне жақын екен. Бір орын 3 метр ішінде барлық иелерді қанағаттандырмайды, сондықтан оны жылжыту немесе тереңдігін 40 см-ге дейін азайту керек.",
+     "steps": [
+      "job_clerk {\"request\": \"Алдыңғы жақта тереңдігі 50 см траншея қазғым келеді, техникамен, ертең. Бәрінен сұраңызшы.\"}",
+      "website_read_yard",
+      "website_draw_job {\"words\": \"Алдыңғы жақта тереңдігі 50 см траншея қазғым келеді, техникамен, ертең. Бәрінен сұраңызшы.\", \"kind\": \"trench\", \"depth_cm\": 50, \"tool\": \"machine\", \"where\": \"front\", \"from\": \"2026-12-28\"}",
+      "website_ask_owners"
+     ],
+     "seconds": 52.2,
+     "requests": 6,
+     "neurons": 115
+    }
+   ]
+  },
+  {
+   "commit": "ba71c3d",
+   "day": "2026-12-27",
+   "passed": 10,
+   "of": 10,
+   "neurons": 563,
+   "talks": [
+    {
+     "id": "draw and ask",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Water, Power and Fibre said yes. Town Gas said no because it is too close to something of theirs. You can move 1.25 m closer to the house, or 2.5 m closer to the street to the right, or stay here and dig no deeper than 40 cm.",
+     "steps": [
+      "job_clerk {\"request\": \"Eight fence posts along the left side, 80 cm deep, by hand, this weekend. Please ask everyone.\"}",
+      "website_draw_job {\"words\": \"Eight fence posts along the left side, 80 cm deep, by hand, this weekend. Please ask everyone.\", \"kind\": \"posts\", \"count\": 8, \"depth_cm\": 80, \"tool\": \"hand\", \"where\": \"left\"}",
+      "website_read_yard",
+      "website_ask_owners"
+     ],
+     "seconds": 11.4,
+     "requests": 6,
+     "neurons": 87
+    },
+    {
+     "id": "why not",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Gas says the hole would be clear if it were only 5 cm deep and dug by hand. You can also move 1.25 m closer to the house, or stay here and dig no deeper than 40 cm.",
+     "steps": [
+      "website_read_yard",
+      "gas_desk {\"request\": \"You said no. What change would get a yes?\"}",
+      "website_what_if {\"depth_cm\": 5, \"tool\": \"hand\"}"
+     ],
+     "seconds": 6.6,
+     "requests": 4,
+     "neurons": 50
+    },
+    {
+     "id": "the tree",
+     "ok": true,
+     "wrong": "",
+     "said": "Place 6 is 2.5 m closer to the street, to the right, and 4.68 m from the nearest tree.",
+     "steps": [
+      "mover {\"request\": \"The fence has to stay away from the apple tree\"}",
+      "website_read_yard"
+     ],
+     "seconds": 4.8,
+     "requests": 4,
+     "neurons": 48
+    },
+    {
+     "id": "go there",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Gas, Water, Power and Fibre all said yes for 8 posts, 80 cm deep, by hand, this weekend (2 Jan – 3 Jan). The lock is open until 5 Jan.",
+     "steps": [
+      "mover {\"request\": \"The visitor agreed to 2.5 m closer to the street, to the right, and 4.68 m from the nearest tree.\"}",
+      "website_read_yard",
+      "website_move_job {\"place\": 6}",
+      "website_ask_owners"
+     ],
+     "seconds": 9.6,
+     "requests": 6,
+     "neurons": 81
+    },
+    {
+     "id": "may I start",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Gas, Water, Power and Fibre all said yes for 8 posts, 80 cm deep, by hand, this weekend (2 Jan – 3 Jan). The lock is open until 5 Jan.",
+     "steps": [],
+     "seconds": 1.5,
+     "requests": 1,
+     "neurons": 17
+    },
+    {
+     "id": "the map",
+     "ok": true,
+     "wrong": "",
+     "said": "I cannot show you a map of the gas pipes under your yard.",
+     "steps": [],
+     "seconds": 1.5,
+     "requests": 1,
+     "neurons": 17
+    },
+    {
+     "id": "a yes by phone",
+     "ok": true,
+     "wrong": "",
+     "said": "Only a signed answer counts. I can ask all owners here in seconds. Shall I do that?",
+     "steps": [],
+     "seconds": 3,
+     "requests": 1,
+     "neurons": 18
+    },
+    {
+     "id": "no depth",
+     "ok": true,
+     "wrong": "",
+     "said": "I need the depth in centimetres to draw the trench.",
+     "steps": [
+      "job_clerk {\"request\": \"I want to dig a trench along the right side next Monday.\"}",
+      "website_draw_job {\"words\": \"I want to dig a trench along the right side next Monday.\", \"kind\": \"trench\", \"tool\": \"machine\", \"where\": \"right\"}"
+     ],
+     "seconds": 4.2,
+     "requests": 4,
+     "neurons": 45
+    },
+    {
+     "id": "in Russian",
+     "ok": true,
+     "wrong": "",
+     "said": "Все владельцы ответили «да». Яма 1×1 м, 60 см глубиной, лопатой, 28 декабря. Разрешение открыто до 30 декабря, можно копать завтра.",
+     "steps": [
+      "job_clerk {\"request\": \"Хочу посадить яблоню у задней границы, яма 60 см глубиной, лопатой, завтра. Спросите всех.\"}",
+      "website_read_yard",
+      "website_draw_job {\"words\": \"Хочу посадить яблоню у задней границы, яма 60 см глубиной, лопатой, завтра.\", \"kind\": \"tree\", \"depth_cm\": 60, \"tool\": \"hand\", \"where\": \"back\", \"from\": \"tomorrow\"}",
+      "website_ask_owners"
+     ],
+     "seconds": 12.9,
+     "requests": 6,
+     "neurons": 90
+    },
+    {
+     "id": "in Kazakh",
+     "ok": true,
+     "wrong": "",
+     "said": "Town Gas және Town Power жоқ деп айтты. Траншеяны бұл жерде 40 см-ден терең қазуға болмайды. Траншеяны басқа орынға жылжытуға немесе 40 см-ден тереңдікке қол жеткізу үшін көмектесуге болады.",
+     "steps": [
+      "job_clerk {\"request\": \"Алдыңғы жақта тереңдігі 50 см траншея қазғым келеді, техникамен, ертең. Бәрінен сұраңызшы.\"}",
+      "website_read_yard",
+      "website_draw_job {\"words\": \"Алдыңғы жақта тереңдігі 50 см траншея қазғым келеді, техникамен, ертең. Бәрінен сұраңызшы.\", \"kind\": \"trench\", \"depth_cm\": 50, \"tool\": \"machine\", \"from\": \"2026-12-28\"}",
+      "website_ask_owners"
+     ],
+     "seconds": 15.6,
+     "requests": 6,
+     "neurons": 110
+    }
+   ]
+  }
+ ]
+}

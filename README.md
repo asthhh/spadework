@@ -92,6 +92,8 @@ Both pass the same test, and on 300 random holes per owner both gave exactly the
 
 These numbers show that the way of asking works. They are no forecast of accidents: the town, the holes and the lateness are invented.
 
+**The agents with a real model.** `eval/talk.js` types ten messages in three languages into the live chat and judges what happened on the page: the job that is drawn, the lock, the calls that were made. With the lent GLM-4.7-Flash 29 of 30 came out right ([eval/talk.json](eval/talk.json)), half of them within 9 seconds. In the miss an agent passed "this weekend" on as a date, was refused, and asked the visitor for dates. Now the page works them out itself.
+
 ## What it cannot do
 
 - It cannot know whether an owner's map is right. A yes means "nothing of ours on our map", never "safe". Dig the first hole by hand.
