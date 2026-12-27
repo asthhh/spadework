@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "spadework",
+      "front_man": "front_desk",
+      "aliases": [
+        "spadework",
+        "front_desk"
+      ],
+      "url": "spadework"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

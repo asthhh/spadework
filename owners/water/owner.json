@@ -1,0 +1,18 @@
+{
+ "id": "water",
+ "name": {
+  "en": "Town Water",
+  "ru": "Водоканал",
+  "kk": "Су арнасы"
+ },
+ "rules": {
+  "hand_m": 0.5,
+  "machine_m": 1,
+  "map_error_m": 0.2,
+  "over_cm": 30,
+  "person_m": 3,
+  "days": 14,
+  "per_day": 30,
+  "tell_depth": true
+ }
+}

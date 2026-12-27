@@ -1,0 +1,8 @@
+{
+ "kid": "water-practice-1",
+ "kty": "EC",
+ "crv": "P-256",
+ "x": "ijk5jnM4ONvLYtMdHC2cT424D54LZZqzFN5mDDBC1gg",
+ "y": "7rQzh_gm_dBoVTg41ULtv4T5miyhbSXySZtwShPfAbk",
+ "d": "CIom23qn757fT00qD6bSlphcNPUQsNPwo3-yP4QvZnc"
+}

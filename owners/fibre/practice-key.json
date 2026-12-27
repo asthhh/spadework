@@ -1,0 +1,8 @@
+{
+ "kid": "fibre-practice-1",
+ "kty": "EC",
+ "crv": "P-256",
+ "x": "PGTweYCtdQL5TGOxZZF5-BUNQBC6tEuVp7UFr6mhoB4",
+ "y": "DWEz2ZnTwMv5ag4ms1l9wgcerjRGnaYG0LRT3VYgqX0",
+ "d": "ChhpPAOjpjrYHJzuwUJcDFW9nkCEa9z4LImDSEJoBMs"
+}

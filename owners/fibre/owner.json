@@ -1,0 +1,18 @@
+{
+ "id": "fibre",
+ "name": {
+  "en": "Town Fibre",
+  "ru": "Городская связь",
+  "kk": "Қала байланысы"
+ },
+ "rules": {
+  "hand_m": 0.3,
+  "machine_m": 0.6,
+  "map_error_m": 0.1,
+  "over_cm": 30,
+  "person_m": 3,
+  "days": 14,
+  "per_day": 30,
+  "tell_depth": true
+ }
+}

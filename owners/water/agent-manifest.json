@@ -1,0 +1,77 @@
+{
+  "brand": "Town Water",
+  "networks": [
+    {
+      "name": "water_desk",
+      "front_man": "water_desk",
+      "hocon": "./water_desk.network.json",
+      "description": "Ask Town Water about one exact hole. It checks its private map and answers with a signed yes, move, visit or no, never with the map.",
+      "tags": [
+        "agentified-website",
+        "buried-lines"
+      ],
+      "sample_queries": [
+        "Is this hole in your way?",
+        "Why do you say no, and what would get a yes?",
+        "How much room do you want around your lines when I dig by hand?",
+        "Where exactly is your line?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Answers questions from other sites. Calls none."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "water_desk",
+    "front_man": "water_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2a1b12"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "water_desk",
+        "front_man": "water_desk",
+        "aliases": [
+          "water_desk"
+        ],
+        "url": "water_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_shape",
+      "latest_answer",
+      "our_rules"
+    ]
+  }
+}

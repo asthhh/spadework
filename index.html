@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spadework: ask everyone under your yard before you dig</title>
+<meta name="description" content="Spadework asks every owner of pipes and cables about your exact hole. The spade unlocks only when all of them say yes.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/page.css">
+<link rel="stylesheet" href="css/assistant.css">
+</head>
+<body>
+<a class="skip" href="#yard" data-w="skip">Skip to the yard</a>
+<main class="desk">
+  <section class="ask-side">
+    <header>
+      <a class="brand" href="./"><svg viewBox="0 0 26 34" aria-hidden="true"><path d="M8 2h10M13 2v15" class="b-shaft"/><path d="M5 17h16v7c0 5-4 8-8 9c-4-1-8-4-8-9z" class="b-blade"/><path d="M10.6 24v-1.6a2.4 2.4 0 0 1 4.8 0V24M9.6 24h6.8v4.6H9.6z" class="b-lock"/></svg>Spadework</a>
+      <nav class="langs" aria-label="Language"></nav>
+    </header>
+    <h1 data-w="h1">Before you dig, everyone under your yard has to say yes.</h1>
+    <p class="sub" data-w="sub"></p>
+    <form id="say" autocomplete="off">
+      <label for="words" data-w="what">What are you digging?</label>
+      <div class="field"><textarea id="words" rows="2" maxlength="300"></textarea><button type="submit" data-w="draw">Draw it</button></div>
+      <p id="say-note" role="status"></p>
+    </form>
+    <details id="facts"><summary></summary><div class="facts-form"></div></details>
+    <div class="next" id="next" aria-live="polite"></div>
+  </section>
+
+  <section class="yard" id="yard" tabindex="-1">
+    <div class="yard-top"><label><span data-w="yardOf"></span> <select id="which"></select></label><p data-w="practice"></p></div>
+    <svg id="garden" role="group">
+      <defs>
+        <marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+        <pattern id="crumbs" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><rect width="2.6" height="2.6" class="crumb-0"/><circle cx=".5" cy=".6" r=".07" class="crumb-1"/><circle cx="1.7" cy=".3" r=".05" class="crumb-2"/><circle cx="2.2" cy="1.5" r=".1" class="crumb-1"/><circle cx="1.1" cy="1.8" r=".06" class="crumb-2"/><circle cx=".3" cy="2.2" r=".05" class="crumb-1"/></pattern>
+      </defs>
+    </svg>
+    <figure id="side" hidden><figcaption></figcaption><svg role="img"></svg></figure>
+    <div class="tries" id="tries" hidden><h2 data-w="tryIt"></h2><p id="try-note" role="status"></p><div class="try-buttons"></div></div>
+  </section>
+
+  <section class="lock-side" aria-live="polite">
+    <div class="locks" id="locks">
+      <div class="spade" aria-hidden="true"><i class="grip"></i><i class="shaft"></i><i class="blade"></i></div>
+      <div class="lock-head"><h2 id="state"></h2><p id="state-note"></p></div>
+      <ol id="owners"></ol>
+    </div>
+  </section>
+</main>
+
+<div class="ground">
+  <section class="layer topsoil">
+    <div class="words"><h2 data-w="noteTitle"></h2><p data-w="noteText"></p><p data-w="noteMap"></p></div>
+    <div class="paper slip" id="slip"></div>
+  </section>
+  <p class="line fibre"><span data-w="pipes.fibre"></span></p>
+  <section class="layer subsoil">
+    <div class="words"><h2 data-w="logTitle"></h2><p data-w="logText"></p><p class="log-tools"><button type="button" data-do="checkLog" data-w="logCheck"></button> <button type="button" data-do="saveLog" data-w="logSave"></button></p><p id="log-note" role="status"></p></div>
+    <ol class="paper log" id="log"></ol>
+  </section>
+  <p class="line power"><span data-w="pipes.power"></span></p>
+  <section class="layer clay" id="talk">
+    <div class="words"><h2 data-w="talkTitle"></h2><p data-w="talkText"></p></div>
+    <div class="talk"><p id="assistant-status" role="status"></p><div id="agent-app"><div data-ns-slot="header"></div><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div><div data-ns-slot="settings"></div></div></div>
+  </section>
+  <p class="line gas"><span data-w="pipes.gas"></span></p>
+  <section class="layer deep" id="owners-kit">
+    <div class="words"><h2 data-w="ownTitle"></h2><p data-w="ownText"></p></div>
+    <ul class="desks" id="desks"></ul>
+  </section>
+  <p class="line water"><span data-w="pipes.water"></span></p>
+  <section class="layer rock">
+    <div class="words"><h2 data-w="numbersTitle"></h2><div id="numbers"></div></div>
+    <div class="words"><h2 data-w="cannotTitle"></h2><div id="cannot"></div></div>
+  </section>
+</div>
+<script type="module" src="js/page.js"></script>
+</body>
+</html>

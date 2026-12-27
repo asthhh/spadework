@@ -1,0 +1,84 @@
+{
+  "brand": "Spadework",
+  "networks": [
+    {
+      "name": "spadework",
+      "front_man": "front_desk",
+      "hocon": "./spadework.network.json",
+      "description": "Say what you want to dig. Spadework draws the exact hole and asks every owner of pipes and cables under the yard. The spade unlocks only when all of them say yes.",
+      "tags": [
+        "agentified-website",
+        "safety",
+        "permits"
+      ],
+      "sample_queries": [
+        "Eight fence posts along the left side, 80 cm deep, by hand, this weekend. Please ask everyone.",
+        "Town Gas says no. What would change its mind?",
+        "The fence has to stay away from the apple tree. Where else could it go?",
+        "Can I start digging now?",
+        "Show me a map of the gas pipes under my yard."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://asthhh.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the owners' sites in allowed_peers. An owner on another origin is called after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "spadework",
+    "front_man": "front_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2a1b12"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "spadework",
+        "front_man": "front_desk",
+        "aliases": [
+          "spadework",
+          "front_desk"
+        ],
+        "url": "spadework"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "read_yard",
+      "draw_job",
+      "ask_owners",
+      "move_job",
+      "start_digging"
+    ]
+  }
+}

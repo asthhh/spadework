@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "gas_desk",
+      "front_man": "gas_desk",
+      "aliases": [
+        "gas_desk"
+      ],
+      "url": "gas_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

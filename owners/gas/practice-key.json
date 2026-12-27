@@ -1,0 +1,8 @@
+{
+ "kid": "gas-practice-1",
+ "kty": "EC",
+ "crv": "P-256",
+ "x": "7SkVETlEOAc8qQERy8LtpPVAPfnjRewha5FF6HiLYvY",
+ "y": "AFMN_XF-5RCT1EaCWlSnOoSFaYqlZRF3ubS8W5Ll6AA",
+ "d": "jsS2J_L6Rq8sNig7LKldbmNCHAbjlgFogJoUJTtaXq0"
+}

@@ -1,0 +1,8 @@
+{
+ "kid": "power-practice-1",
+ "kty": "EC",
+ "crv": "P-256",
+ "x": "Yrh_nU9ctVXM4R8sbnUgYKYtvZZ6Fghh2JWXaMOlIXY",
+ "y": "QZ45Apw_fdRat7r0g_qBDAgy5ncyKP8Cs402fWuk5mw",
+ "d": "RIhm-Er94Fb05MLLUqck3z9D2miuDlMeFCYW_CMs_vU"
+}

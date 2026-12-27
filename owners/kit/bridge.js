@@ -1,0 +1,68 @@
+// What an owner's site offers to any other agent site: a check of one hole, its newest answer for a job, and its rules.
+// The question comes in as private data and the signed note goes out as private data, so no language model on either
+// side ever reads or retypes them. The map stays in this frame, or on the owner's server when it has one.
+import { near } from '../../js/near.js';
+import { Office } from './office.js';
+import { BrowserStore } from './browser-store.js';
+import { readLines } from './lines.js';
+
+const MEANS = {
+  clear: 'Nothing of ours is in the way of this exact hole.',
+  move: 'Something of ours is too close to this hole.',
+  visit: 'A person from our company has to come and mark the ground first.',
+  withdrawn: 'We took our yes back. Nobody may dig here on our word.',
+};
+
+// local: the owner's own page, where its agent uses the same three checks.
+export function share(actions, id, folder, local = false) {
+  let office;
+  const file = async name => { const r = await fetch(new URL(name, folder)); if (!r.ok) throw new Error(`${name} is missing`); return r.text(); };
+  const open = () => office ||= (async () => {
+    const owner = JSON.parse(await file('owner.json'));
+    if (owner.server) return new ServerOffice(owner);
+    const [lines, key] = await Promise.all([file('lines.csv'), file('practice-key.json')]);
+    return new Office({ owner, lines: readLines(lines).lines, key: JSON.parse(key), store: new BrowserStore(id), measure: near() });
+  })();
+  const note = `${id}_answer`, shared = { effect: 'read', ...(local ? {} : { availability: 'bridge', callerOrigins: ['*'] }) };
+  const plain = (said, owner) => said.refused ? { ok: false, refused: said.refused, say: said.say } : {
+    ok: true, owner: owner.name.en, answer: said.answer, meaning: MEANS[said.answer], until: said.until,
+    ...(said.answer === 'move' ? { nearby_places_that_are_fine: `${[...(said.ok || '')].filter(c => c === '1').length} of ${(said.ok || '').length}`, fine_here_if_no_deeper_than_cm: said.max_depth_cm ?? null } : {}),
+  };
+
+  actions.register({
+    ...shared, name: 'check_shape', slyData: { reads: ['dig_ask'], writes: [note] },
+    description: 'Check the hole the other site is asking about against our private map. The hole itself arrives as private data, never in words. With no arguments: our real answer, signed and sent back past you. With depth_cm or tool: a what-if, not signed, to find a change that gets a yes. Returns one word and what it means, never where our line is.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: { depth_cm: { type: 'integer', minimum: 5, maximum: 600, description: 'What if it were this deep? In centimetres.' }, tool: { type: 'string', enum: ['hand', 'machine'], description: 'What if it were dug this way?' } } },
+    execute: async (args, { slyData }) => {
+      const it = await open(), ask = slyData?.dig_ask;
+      if (!ask) return { ok: false, refused: 'question', say: 'No hole came with this request. The asking site must send it as dig_ask.' };
+      if (Object.keys(args).length) return { ...plain(await it.whatIf(ask, args), it.owner), what_if: args, signed: false };
+      const said = await it.ask(ask, 'another site');
+      return said.refused ? plain(said) : { ...plain(said, it.owner), signed: true, sly_data: { [note]: said.token } };
+    },
+  });
+  actions.register({
+    ...shared, name: 'latest_answer', slyData: { reads: [], writes: [note] },
+    description: 'Our newest signed answer for a job we were asked about before.',
+    inputSchema: { type: 'object', additionalProperties: false, required: ['job'], properties: { job: { type: 'string', maxLength: 20, description: 'The job id, such as J-7F3A2C.' } } },
+    execute: async ({ job }) => { const it = await open(), said = await it.latest(job); return said ? { ...plain(said, it.owner), signed: true, sly_data: { [note]: said.token } } : { ok: false, refused: 'question', say: 'Nobody has asked us about this job.' }; },
+  });
+  actions.register({
+    ...shared, name: 'our_rules',
+    description: 'How much room we want around our lines by hand and by machine, how long a yes lives, and when a person has to come. Read it before you explain an answer.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+    execute: async () => {
+      const { owner } = await open(), r = owner.rules, room = m => `${Math.round((m + r.map_error_m) * 100)} cm`;
+      return { owner: owner.name.en, room_by_hand: room(r.hand_m), room_by_machine: room(r.machine_m), our_map_may_be_off_by: `${r.map_error_m * 100} cm`, a_line_does_not_count_when_it_is_deeper_than_the_hole_by: `${r.over_cm} cm`, a_yes_lives_for: `the days of the job plus two, at most ${r.days} days`, a_person_must_come: `within ${r.person_m} m of our big lines`, different_holes_per_address_per_day: r.per_day };
+    },
+  });
+}
+
+// The same office on a real server: the map, the key and the log never reach a browser.
+class ServerOffice {
+  constructor(owner) { this.owner = owner; }
+  async #post(path, body) { const r = await fetch(new URL(path, this.owner.server), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.json(); }
+  ask(ask) { return this.#post('ask', ask); }
+  whatIf(ask, change) { return this.#post('what-if', { ask, change }); }
+  async latest(job) { const said = await this.#post('latest', { job }); return said.token ? said : undefined; }
+}

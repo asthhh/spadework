@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "power_desk",
+      "front_man": "power_desk",
+      "aliases": [
+        "power_desk"
+      ],
+      "url": "power_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
