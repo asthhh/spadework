@@ -58,11 +58,14 @@ export function share(actions, id, folder, local = false) {
   });
   actions.register({
     ...shared, name: 'our_rules',
-    description: 'How much room we want around our lines by hand and by machine, how long a yes lives, and when a person has to come. Read it before you explain an answer.',
+    description: 'How much room we want around our lines by hand and by machine, and how long a yes lives. Read it before you explain an answer.',
     inputSchema: { type: 'object', additionalProperties: false, properties: {} },
     execute: async () => {
       const { owner } = await open(), r = owner.rules, room = m => `${Math.round((m + r.map_error_m) * 100)} cm`;
-      return { owner: owner.name.en, room_by_hand: room(r.hand_m), room_by_machine: room(r.machine_m), our_map_may_be_off_by: `${r.map_error_m * 100} cm`, a_line_does_not_count_when_it_is_deeper_than_the_hole_by: `${r.over_cm} cm`, a_yes_lives_for: `the days of the job plus two, at most ${r.days} days`, a_person_must_come: `within ${r.person_m} m of our big lines`, different_holes_per_address_per_day: r.per_day };
+      return {
+        in_short: `We want ${room(r.hand_m)} of room around our lines when you dig by hand, and ${room(r.machine_m)} with a machine.`, owner: owner.name.en, our_map_may_be_off_by: `${r.map_error_m * 100} cm`, a_line_does_not_count_when_it_is_deeper_than_the_hole_by: `${r.over_cm} cm`,
+        a_yes_lives_for: `the days of the job plus two, at most ${r.days} days`, only_near_our_big_lines: `within ${r.person_m} m of them the answer is "visit" and a person comes first`, different_holes_per_address_per_day: r.per_day,
+      };
     },
   });
 }
