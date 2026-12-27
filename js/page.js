@@ -41,7 +41,7 @@ const what = j => j.kind === 'posts' ? W.posts(j.count) : `${W[j.kind]} ${W.size
 const allOf = j => [what(j), W.deep(j.depth_cm), W[j.tool]].join(', ');
 const days = j => j.from === j.to ? day(j.from) : `${day(j.from)} – ${day(j.to)}`;
 const wayOf = move => heading(S.job, move, S.yard).map(w => W.toward[w]).join(', ');
-const metres = move => cm(Math.hypot(...move));
+const metres = move => cm(Math.round(Math.hypot(...move) * 20) / 20);
 
 // The best way out of a no: a place all owners ticked, or a depth all of them accept.
 function plan() {
