@@ -30,10 +30,11 @@ const bad = [{}, { ...ask, v: 'x' }, { ...ask, depth_cm: 0 }, { ...ask, tool: 'd
 let refused = 0; for (const b of bad) if (!(await post('ask', b)).body.token) refused++;
 ok(refused === bad.length, `${refused} of ${bad.length} senseless questions are refused`);
 ok((await post('ask', null, '{not json')).status >= 400, 'broken JSON is refused'); ok((await post('ask', null, JSON.stringify({ ...ask, note: 'x'.repeat(50000) }))).status >= 400, 'a question of 50 KB is refused');
-ok((await post('say', { job: ask.job, answer: 'clear' })).status === 401, 'nobody without the desk code may speak for a person');
+ok((await post('say', { job: ask.job, answer: 'clear' })).status === 401, 'nobody without the desk code may speak for a person'); ok((await post('desk', { job: ask.job })).status === 401, 'nobody without it sees the map or the questions');
 
 if (process.env.DESK_CODE) {
   const say = async (id, answer) => { const r = await fetch(at('say'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.DESK_CODE}` }, body: JSON.stringify({ job: id, answer }) }); return r.json(); };
+  const desk = await (await fetch(at('desk'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.DESK_CODE}` }, body: JSON.stringify({ job: ask.job }) })).json(); ok(desk.lines?.length > 0 && desk.lines[0].path[0].length === 2 && desk.asked?.some(a => a.job === ask.job && !askProblem(a.ask)), 'the desk sees its map and who asked what');
   const spot = { ...ask, job: newId() }; await post('ask', spot);
   const back = await say(spot.job, 'withdrawn'); ok(back.answer === 'withdrawn' && (await readAnswer(back.token, list)).answer?.by === 'person', 'a person can take a yes back, and it is signed');
   ok((await post('ask', spot)).body.answer === 'withdrawn', 'asking again does not bring it back'); ok((await post('ask', { ...spot, job: newId() })).body.answer === 'visit', 'a new job in the same spot waits for a person too');

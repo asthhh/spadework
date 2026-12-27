@@ -58,6 +58,13 @@ public sealed class Office
             return Give(ask, new Said(answer, "", Contract.Iso(until), null), Contract.Fingerprint(ask), "", "person", Place(ask), "our desk");
         }
     }
+    /// <summary>What the owner's own staff see: the map, and the newest answer for each of the last forty jobs.</summary>
+    public object Desk() => new
+    {
+        lines = map.Lines,
+        asked = db.Query("SELECT * FROM answered AS a WHERE owner = ? AND n = (SELECT max(n) FROM answered WHERE owner = a.owner AND job = a.job) ORDER BY at DESC LIMIT 40", Id)
+            .Select(r => new { job = r["job"], answer = r["answer"], until = r["until"], by = r["decided"], at = r["at"], ask = JsonNode.Parse((string)r["ask"]!) }),
+    };
     static string Place(Ask ask) { var m = Contract.Middle(ask.Rings); return FormattableString.Invariant($"{m.X:F4},{m.Y:F4}"); }
 
     Dictionary<string, object?> Give(Ask ask, Said said, string shape, string spares, string by, string place, string who)

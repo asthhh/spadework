@@ -10,9 +10,11 @@ var builder = WebApplication.CreateSlimBuilder();
 builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("URL") ?? "http://127.0.0.1:8788").ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 40_000);
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 var app = builder.Build();
-var schema = File.ReadAllText(Path.Combine(AppContext.BaseDirectory.Split("server-cs")[0], "server", "schema.sql"));
+var kit = AppContext.BaseDirectory.Split("server-cs")[0]; var schema = File.ReadAllText(Path.Combine(kit, "server", "schema.sql"));
+// "dotnet run --project" starts in the project's own folder, so a folder that is not here is looked for from the repository's root.
+string Find(string folder) => Path.GetFullPath(Directory.Exists(folder) ? folder : Path.Combine(kit, "..", "..", folder));
 using var db = new Db(Environment.GetEnvironmentVariable("DB") ?? "spadework.db", schema);
-var offices = folders.Select(f => new Office(Path.GetFullPath(f), db)).ToDictionary(o => o.Id);
+var offices = folders.Select(f => new Office(Find(f), db)).ToDictionary(o => o.Id);
 var deskCode = Environment.GetEnvironmentVariable("DESK_CODE");
 
 app.Use(async (http, next) =>
@@ -34,8 +36,10 @@ app.MapPost("/{id}/{act}", async (string id, string act, HttpRequest request) =>
         case "ask": return Results.Json(office.Answer(Contract.Read(body), request.Headers.Origin.FirstOrDefault() ?? "direct"));
         case "what-if": return Results.Json(office.WhatIf(body));
         case "latest": return Results.Json(office.Latest(Field("job") ?? "") ?? []);
+        case "say" or "desk" when string.IsNullOrEmpty(deskCode) || request.Headers.Authorization != $"Bearer {deskCode}":
+            return Results.Json(new { refused = "desk", say = "Only our own desk may do this." }, statusCode: 401);
+        case "desk": return Results.Json(office.Desk());
         case "say":
-            if (string.IsNullOrEmpty(deskCode) || request.Headers.Authorization != $"Bearer {deskCode}") return Results.Json(new { refused = "desk", say = "Only our own desk may do this." }, statusCode: 401);
             return Field("answer") is "clear" or "withdrawn" ? Results.Json(office.Person(Field("job") ?? "", Field("answer")!)) : Results.Json(new { refused = "question", say = "Say clear or withdrawn." });
         default: return Results.Json(new { refused = "question", say = "Unknown route." }, statusCode: 404);
     }

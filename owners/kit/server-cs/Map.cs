@@ -24,6 +24,7 @@ public sealed class Map(Line[] lines, Rules rules)
         return new Map(lines, rules);
     }
     public Rules Rules => rules;
+    public IEnumerable<object> Lines => lines.Select(l => new { path = l.Path.Select(p => new[] { p.X, p.Y }), depth_cm = l.DepthCm, person = l.Person });
 
     /// <summary>One word, a last day, and which of the asker's spare places would do.</summary>
     public Said Judge(Ask ask, DateOnly today, IEnumerable<Hold> holds)
