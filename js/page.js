@@ -165,7 +165,7 @@ export const Page = {
       job: { ...j, note: 'x and y are metres from the front left corner of the yard, y away from the street' }, fits: misfit(j, S.yard) || 'yes',
       yard: { number: S.yard.number, width_m: S.yard.w, length_m: S.yard.d, house: S.yard.house, trees: S.yard.trees },
       owners: p.rows.map(r => ({ id: r.owner, name: name(r.owner), says_yes: r.open, state: !S.asked && r.why === 'silent' ? 'not asked' : S.said[r.owner]?.refused || r.why || 'clear', until: r.answer?.until ?? null })),
-      ways_out: way ? { places_all_owners_accept: (way.places || []).slice(0, 8).map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), closer_to_tree_m: treeGap(m) })), or_no_deeper_than_cm: way.depth_cm ?? null, waiting_for_a_person_of: way.visit ?? null, no_answer_from: way.silent ?? [] } : null,
+      ways_out: way ? { places_all_owners_accept: (way.places || []).slice(0, 8).map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), metres_to_nearest_tree: treeGap(m) })), or_no_deeper_than_cm: way.depth_cm ?? null, waiting_for_a_person_of: way.visit ?? null, no_answer_from: way.silent ?? [] } : null,
     };
   },
   question: () => question(nearby()),

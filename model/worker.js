@@ -5,7 +5,9 @@
 // address and the date, and yesterday's counts are deleted.
 const say = (text, status) => new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 const USED = "Today's free questions on this site are used up. To go on, add your own AI key in AI model settings. The page above needs no AI.";
-const LIMIT = { chars: 120000, messages: 120, tools: 40, answer: 1500 };
+const LIMIT = { chars: 120000, messages: 120, tools: 40, answer: 2000 };
+// Small models think long before a simple step, and can spend the whole answer on it. For these jobs they do not need to.
+const CALM = { 'gpt-oss': { reasoning_effort: 'low' }, '': { chat_template_kwargs: { enable_thinking: false } } };
 
 export default {
   async fetch(request, env) {
@@ -20,7 +22,8 @@ export default {
 async function answer(request, env) {
   const path = new URL(request.url).pathname;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
-  if (request.method === 'GET' && path === '/v1/models') return Response.json({ object: 'list', data: [{ id: env.MODEL, object: 'model', owned_by: 'cloudflare-workers-ai' }] });
+  const models = env.MODELS.split(' '); // the first one answers unless the request names another on the list
+  if (request.method === 'GET' && path === '/v1/models') return Response.json({ object: 'list', data: models.map(id => ({ id, object: 'model', owned_by: 'cloudflare-workers-ai' })) });
   if (request.method !== 'POST' || path !== '/v1/chat/completions') return say('POST /v1/chat/completions', 404);
   const text = await request.text(); let body;
   try { body = JSON.parse(text); } catch { return say('Send JSON.', 400); }
@@ -28,9 +31,10 @@ async function answer(request, env) {
   if (!Array.isArray(messages) || !messages.length) return say('Send messages.', 400);
   if (text.length > LIMIT.chars || messages.length > LIMIT.messages || (tools?.length || 0) > LIMIT.tools) return say('This chat is too long for the lent model. Start a new chat, or add your own AI key in AI model settings.', 413);
   if (await tooMany(request, env)) return say(USED, 429);
+  const model = models.includes(body.model) ? body.model : models[0];
   try {
-    const said = await env.AI.run(env.MODEL, {
-      messages, ...(tools?.length ? { tools, tool_choice: 'auto' } : {}), stream: body.stream === true,
+    const said = await env.AI.run(model, {
+      ...Object.entries(CALM).find(([name]) => model.includes(name))[1], messages, ...(tools?.length ? { tools, tool_choice: 'auto' } : {}), stream: body.stream === true,
       max_tokens: Math.min(Number(body.max_tokens) || LIMIT.answer, LIMIT.answer), temperature: Math.min(Math.max(Number(body.temperature ?? .2), 0), 1),
     });
     return body.stream === true ? new Response(said, { headers: { 'Content-Type': 'text/event-stream' } }) : Response.json(said);
