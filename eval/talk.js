@@ -41,9 +41,9 @@ function listen() {
   const plain = window.fetch.bind(window);
   window.fetch = Object.assign(async (url, options) => {
     if (!String(url).includes('/chat/completions')) return plain(url, options);
-    const reply = await plain(url, { ...options, body: JSON.stringify({ ...JSON.parse(options.body), ...ear.trial }) });
-    const one = { status: reply.status, signed: options.body.includes('eyJhbGciOiJFUzI1NiI'), calls: [], neurons: 0 }; ear.seen.push(one);
-    reply.clone().text().then(text => { for (const [, part] of text.matchAll(/^data: (\{.*\})$/gm)) {
+    const t0 = performance.now(), reply = await plain(url, { ...options, body: JSON.stringify({ ...JSON.parse(options.body), ...ear.trial }) });
+    const one = { status: reply.status, first: (performance.now() - t0) / 1000, signed: options.body.includes('eyJhbGciOiJFUzI1NiI'), calls: [], neurons: 0 }; ear.seen.push(one);
+    reply.clone().text().then(text => { one.all = (performance.now() - t0) / 1000; for (const [, part] of text.matchAll(/^data: (\{.*\})$/gm)) {
       const d = JSON.parse(part); one.model = d.model || one.model; if (d.usage?.neurons) one.neurons = d.usage.neurons;
       for (const t of d.choices?.[0]?.delta?.tool_calls || []) { if (t.function?.name) one.calls.push([t.function.name, '']); if (t.function?.arguments && one.calls.length) one.calls.at(-1)[1] += t.function.arguments; }
     } });
@@ -61,7 +61,7 @@ async function turn(text) {
   }
   await wait(500);
   const mine = ear.seen.slice(from), said = (bots().filter(b => !before.has(b)).at(-1)?.innerText || '').replace(/[\u00a0\u202f]/g, ' '), steps = mine.flatMap(r => r.calls.map(([name, args]) => `${name} ${args === '{}' ? '' : args}`.trim()));
-  return { said, calls: mine.flatMap(r => r.calls.map(c => c[0])).join(' '), steps, seconds: Math.round((performance.now() - t0) / 100) / 10, requests: mine.length, neurons: Math.round(mine.reduce((s, r) => s + r.neurons, 0)), leaks: mine.filter(r => r.signed).length, refused: mine.filter(r => r.status !== 200).length, models: [...new Set(mine.map(r => r.model))].join(' ') };
+  return { said, calls: mine.flatMap(r => r.calls.map(c => c[0])).join(' '), steps, seconds: Math.round((performance.now() - t0) / 100) / 10, requests: mine.length, waits: mine.map(r => `${r.first.toFixed(1)}/${(r.all ?? 0).toFixed(1)}`).join(' '), neurons: Math.round(mine.reduce((s, r) => s + r.neurons, 0)), leaks: mine.filter(r => r.signed).length, refused: mine.filter(r => r.status !== 200).length, models: [...new Set(mine.map(r => r.model))].join(' ') };
 }
 export async function run(only = TALKS.map(t => t.id), other = {}) {
   listen(); ear.trial = other; const rows = [];

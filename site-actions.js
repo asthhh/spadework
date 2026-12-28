@@ -13,19 +13,18 @@ async function filed(slyData = {}) {
   const tokens = Object.fromEntries(NOTES.map(k => [k.replace('_answer', ''), slyData[k]]).filter(([id, note]) => typeof note === 'string' && Page.tools.owners.ids.includes(id)));
   if (Object.keys(tokens).length) await Page.takeIn(tokens, token => readAnswer(token, Page.tools.owners.list));
 }
-// A small model slips into the language of what it has just read. So every result names the language of the visitor's last message.
-const CYRILLIC = [['Kazakh', /[әіңғүұқөһ]/i], ['Russian', /[а-яё]/i]];
+// A small model slips into the language of what it has just read. So every result comes in the language of the visitor's
+// last message, and names it.
+const TONGUES = [['kk', 'Kazakh', /[әіңғүұқөһ]/i], ['ru', 'Russian', /[а-яё]/i], ['en', '', /[a-z]{2}/i]];
 const lastWords = () => [...document.querySelectorAll('#ns-msgs .ns-msg.user')].at(-1)?.textContent || '';
-function answerIn() {
-  const last = lastWords();
-  return last ? { answer_in: CYRILLIC.find(([, letters]) => letters.test(last))?.[0] || 'the language of the visitor\'s last message' } : {};
-}
+const tongue = () => TONGUES.find(([, , letters]) => letters.test(lastWords())) || [];
+const answerIn = () => lastWords() ? { answer_in: tongue()[1] || 'the language of the visitor\'s last message' } : {};
 const withQuestion = result => ({ ...result, ...answerIn(), sly_data: { dig_ask: Page.question() } });
 
 const ACTIONS = [
   { name: 'read_yard', effect: 'read', inputSchema: none, slyData: { reads: NOTES, writes: ['dig_ask'] },
     description: 'Read the page: the yard, today\'s date, the job that is drawn, what each owner of pipes and cables answered, whether the spade is unlocked and until when, and ways out of a no. Call it before you answer about the job or the lock, and before you call an owner\'s desk, because it also hands them the exact hole as private data.',
-    execute: async (_, { slyData }) => { await filed(slyData); return withQuestion(Page.state()); } },
+    execute: async (_, { slyData }) => { await filed(slyData); return withQuestion(Page.state(tongue()[0])); } },
   { name: 'draw_job', effect: 'write', slyData: { reads: [], writes: ['dig_ask'] },
     description: 'Draw the job on the yard, or change the one that is there. Pass the visitor\'s own words, and only what they say. The page reads the words too: a depth, a number or a day in them wins over yours, and a depth that nobody said is refused. Every yes given before then counts for nothing, because it was for another hole. Returns the job, or ok false with the reason.',
     // Loose on purpose: the words count, and the page puts every number into its range. A strict schema only made a small
@@ -41,15 +40,15 @@ const ACTIONS = [
     execute: async ({ words, ...part }) => withQuestion(await Page.draw(words, part)) },
   { name: 'ask_owners', effect: 'irreversible', inputSchema: none, slyData: { reads: [], writes: ['dig_ask'] },
     description: 'Send the exact outline, depth, tool and days of the job that is drawn to every owner on the town\'s list, and file their signed answers. The browser shows the visitor what will be sent and asks them first. Returns each answer, the lock, and ways out of a no.',
-    execute: async () => withQuestion(await Page.ask()) },
+    execute: async () => { const done = await Page.ask(); return withQuestion(done.ok ? { ok: true, ...Page.state(tongue()[0]) } : done); } },
   { name: 'move_job', effect: 'write', slyData: { reads: [], writes: ['dig_ask'] },
     description: 'Take a way out from ways_out: move the job to a place that all owners accept, or stay and dig no deeper than they accept. Only after the visitor agreed to it. The owners must then be asked again about the new holes.',
     inputSchema: { type: 'object', additionalProperties: false, properties: { place: { type: 'integer', minimum: 0, maximum: 120, description: 'The place\'s number in ways_out, or from 100 on in places_from_search_yard.' }, shallower: { type: 'boolean', description: 'true: stay here and take the depth from ways_out. Then give no place.' } } },
-    execute: async ({ place, shallower }) => withQuestion(shallower ? await Page.goShallow() : place === undefined ? { ok: false, reason: 'Give the number of a place in ways_out, or shallower: true.' } : await Page.goTo(place)) },
+    execute: async ({ place, shallower }) => withQuestion(shallower ? await Page.goShallow() : place === undefined ? { ok: false, reason: 'Give the number of a place in ways_out, or shallower: true.' } : await Page.goTo(place, tongue()[0])) },
   { name: 'search_yard', effect: 'read', slyData: { reads: [], writes: ['dig_ask'] },
-    description: 'Only in the real schoolyard: try a spot every two metres of the whole ground with every desk, and get the best places with numbers from 100 on. For wishes that ways_out cannot meet, such as far from the buildings, or in another part of the yard. The page reads the wish and puts the place that suits it first. Moves nothing.',
-    inputSchema: { type: 'object', additionalProperties: false, properties: { wish: { type: 'string', maxLength: 500, description: 'Where the visitor wants the hole, in their own words, such as "in the east, away from the buildings".' } } },
-    execute: async ({ wish = '' }) => withQuestion(await Page.search(`${wish} ${lastWords()}`)) },
+    description: 'Find another place for the hole that every owner accepts, the one that suits the visitor\'s wish first. On the practice street it chooses among the nearby places that the owners ticked. In the real schoolyard it tries a spot every two metres of the whole ground, and the places have numbers from 100 on. Moves nothing.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: { wish: { type: 'string', maxLength: 500, description: 'Where the visitor wants the hole, in their own words, such as "away from the apple tree" or "in the east, away from the buildings".' } } },
+    execute: async ({ wish = '' }) => withQuestion(await Page.search(`${wish} ${lastWords()}`, tongue()[0])) },
   { name: 'start_digging', effect: 'irreversible',
     description: 'Record that the visitor starts digging now, because they said so. The page reads their words and refuses a question, such as "Can I start?", which you answer from read_yard. It also refuses while any owner has not said yes to this exact hole. Call read_yard first in the same turn for the version.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['words', 'expectedVersion'], properties: { words: { type: 'string', maxLength: 500, description: 'What the visitor said, word for word.' }, expectedVersion: { type: 'integer', minimum: 0 } } },

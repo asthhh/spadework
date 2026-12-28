@@ -10,7 +10,7 @@ import { heading, shallower, shared, spares } from '../js/moves.js';
 import { parse } from '../js/parse.js';
 import { pack, readPermit, unpack } from '../js/pass.js';
 import { decide } from '../js/permit.js';
-import { pick as choose, suits, survey } from '../js/survey.js';
+import { pick as choose, suits, suitsStreet, survey } from '../js/survey.js';
 import { WORDS } from '../js/words.js';
 import { readLines } from '../owners/kit/lines.js';
 import { dice, PLOT } from '../town/make.mjs';
@@ -239,6 +239,10 @@ test('trying the whole yard gives the same answers as asking about one spot at a
   for (const wish of ['I want it in the east, away from the buildings', 'Хочу на востоке, подальше от зданий', 'Шығыс жақта болсын']) assert.match(suits(best, wish)[0].part, /east/, wish);
   assert.equal(suits(best, 'в юго-западном углу')[0].part, 'south-west'); assert.match(suits(best, 'солтүстік-шығыста')[0].part, /north-east/);
   assert.equal(suits(best, 'far from the walls')[0].open, Math.max(...best.map(s => s.open))); assert.equal(suits(best, 'Yes, put it there and ask everyone again.'), null, 'no wish, no new order');
+  assert.ok(best.every(s => s.metres_to_nearest_tree_crown >= 1.5), 'no agent offers a place among the roots of an old tree');
+  const places = [{ metres: 1.25, ways: ['house'], metres_to_nearest_tree: 3.3 }, { metres: 2, ways: ['street', 'right'], metres_to_nearest_tree: 4.5 }, { metres: 2.5, ways: ['street', 'right'], metres_to_nearest_tree: 4.7 }];
+  assert.equal(suitsStreet(places, 'The fence has to stay away from the apple tree.')[0].metres, 2.5); assert.equal(suitsStreet(places, 'правее, ближе к улице')[0].metres, 2);
+  assert.equal(suitsStreet(places, 'үйге жақын')[0].metres, 1.25); assert.equal(suitsStreet(places, 'Where else could it go?'), null);
 });
 test('the examples in the contract still hold', async () => {
   for (const e of json('contract/examples.json')) {

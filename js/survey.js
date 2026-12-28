@@ -40,8 +40,17 @@ export function pick(spots, job, yard) {
 // the list took the nearest one, whatever the visitor had asked for.
 const SIDES = [['north', /\bnorth|север|солтүстік/i], ['south', /\bsouth|(^|[^а-яё])юг|южн|оңтүстік/i], ['east', /\b(north|south)?[- ]?east|восто[кч]|шығыс/i], ['west', /\b(north|south)?[- ]?west|запад|батыс/i]];
 const ROOM = /\bopen\b|away from|far from|further from|farther from|\bmiddle|\bcent(re|er)|подальше|далеко от|дальше от|простор|открыт|середин|алыс|ашық жер|орта/i;
+const wants = (list, wish) => list.filter(([, re]) => re.test(wish)).map(([side]) => side);
 export function suits(best, wish = '') {
-  const sides = SIDES.filter(([, re]) => re.test(wish)).map(([side]) => side), hits = s => sides.filter(side => s.part.includes(side)).length;
+  const sides = wants(SIDES, wish), hits = s => sides.filter(side => s.part.includes(side)).length;
   if (!sides.length && !ROOM.test(wish)) return null;
   return [...best].sort((a, b) => hits(b) - hits(a) || b.open - a.open);
+}
+// The same on the practice street, where only the places around the hole are known: the ones that every owner ticked.
+const WAYS = [['left', /\bleft|слева|лев(ой|ом|ую|ого|ее)|влево|сол жақ|солға/i], ['right', /\bright|справа|прав(ой|ом|ую|ого|ее)|вправо|оң жақ|оңға/i], ['street', /\bstreet|\bfront|улиц|көше/i], ['back', /\bback\b|\brear|сзади|задн|вглубь|артқы|артына/i], ['house', /\bhouse|(^|[^а-яё])дом|үй(ге|дің)/i]];
+const TREES = /\btrees?\b|\broots?\b|apple|дерев|яблон|корн|ағаш|тамыр/i;
+export function suitsStreet(places, wish = '') {
+  const ways = wants(WAYS, wish), trees = TREES.test(wish), hits = p => ways.filter(way => p.ways.includes(way)).length;
+  if (!ways.length && !trees) return null;
+  return [...places].sort((a, b) => hits(b) - hits(a) || (trees ? b.metres_to_nearest_tree - a.metres_to_nearest_tree : 0) || a.metres - b.metres);
 }

@@ -26,7 +26,7 @@ export function share(actions, id, folder, local = false) {
   })().catch(e => { office = null; throw e; });
   const note = `${id}_answer`, shared = { effect: 'read', ...(local ? {} : { availability: 'bridge', callerOrigins: ['*'] }) };
   // One plain sentence first. A small model passes it on better than it reads the fields under it.
-  const short = (said, fine, all, means) => [means[said.answer], said.answer === 'move' && [said.max_depth_cm && `The same hole no deeper than ${said.max_depth_cm} cm would get a yes.`, all && `${said.max_depth_cm ? 'So would' : 'A yes is possible at'} ${fine} of the ${all} nearby places the other site proposed.`], means.note].flat().filter(Boolean).join(' ');
+  const short = (said, fine, all, means) => [means[said.answer], said.answer === 'move' && [said.max_depth_cm && `The same hole no deeper than ${said.max_depth_cm} cm would get a yes.`, all && `${said.max_depth_cm ? 'So would' : 'A yes is possible at'} ${fine} of the ${all} nearby places in your question. Your page knows which.`], means.note].flat().filter(Boolean).join(' ');
   const plain = (said, owner) => {
     if (said.refused) return { ok: false, refused: said.refused, say: said.say };
     const fine = [...(said.ok || '')].filter(c => c === '1').length, all = (said.ok || '').length;

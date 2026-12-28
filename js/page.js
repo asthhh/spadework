@@ -14,7 +14,7 @@ import { parse } from './parse.js';
 import { decide } from './permit.js';
 import { padlock } from './padlock.js';
 import { sideView } from './side.js';
-import { pick, sort, suits, survey } from './survey.js';
+import { pick, sort, suits, suitsStreet, survey } from './survey.js';
 import { dayText, LANGS, WORDS } from './words.js';
 import { linesUnder } from './practice.js';
 import { near } from './near.js';
@@ -36,6 +36,8 @@ const today = () => plusDays(new Date().toISOString().slice(0, 10), S.days);
 // An owner by its id, wherever it is: the log remembers both places.
 const known = id => Object.values(places).map(p => p.owners.one(id)).find(Boolean), name = id => known(id).name[S.lang], day = d => dayText(S.lang, d);
 const real = () => S.at === 'lyon';
+// The page's words in another language for a moment: an agent answers in the visitor's, whatever the page shows.
+const inTongue = (lang, read) => { const was = [S.lang, W]; if (WORDS[lang]) [S.lang, W] = [lang, WORDS[lang]]; try { return read(); } finally { [S.lang, W] = was; } };
 const sight = () => decide({ job: S.job.id, shape: S.shape, to: S.job.to }, owners.ids, S.got, today());
 // Every question carries the same list of nearby places, worked out from the job, so an answer always fits its question.
 const nearby = () => spares(S.job, S.yard), question = (moves = []) => toAsk(S.job, S.yard, moves);
@@ -189,6 +191,15 @@ function offer(s) {
 }
 const sayOffer = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, in the ${p.part_of_the_yard} part, ${p.metres_to_nearest_building} m from the nearest building and ${p.metres_to_nearest_tree_crown} m from the nearest tree crown`;
 
+// The practice street's maps are private. There an agent chooses among the places around the hole that every owner ticked.
+function streetOffer(wish) {
+  const way = plan();
+  if (!way?.places?.length) return { ok: false, reason: !S.asked ? 'Ask the owners first. Each of them ticks the nearby places that suit its lines.' : sight().open ? 'All owners have said yes to this place. Nothing has to move.' : `There is no place within 3 m that suits all owners.${way?.depth_cm ? ` They would accept a hole no deeper than ${way.depth_cm} cm here.` : ''}` };
+  const all = way.places.map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), ways: heading(S.job, m, S.yard), metres_to_nearest_tree: treeGap(m) })), best = suitsStreet(all, wish);
+  const list = (best || all).slice(0, 5).map(({ ways, ...p }) => p), tell = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, ${p.metres_to_nearest_tree} m from the nearest tree`;
+  return { ok: true, in_short: `${best ? 'Best for this wish' : 'Nearest'}: ${tell(list[0])}.${list[1] ? ` Next: ${tell(list[1])}.` : ''} The job is ${treeGap([0, 0])} m from the nearest tree now.`, places_all_owners_accept: list, next: 'Offer the first one: its metres and direction, and how far the nearest tree is there. Nothing has moved yet.' };
+}
+
 // The ways out of a no: the nearest places that all owners accept, the ones farthest from the trees, a smaller depth.
 function waysOut(way) {
   const all = (way.places || []).map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), metres_to_nearest_tree: treeGap(m) })), by = [...all].sort((a, b) => b.metres_to_nearest_tree - a.metres_to_nearest_tree), far = by[0];
@@ -228,7 +239,7 @@ async function noteLock() {
 
 export const Page = {
   // What an agent may know: the job, each owner's answer, the lock, and the ways out. Never a map.
-  state() {
+  state: (lang = S.lang) => inTongue(lang, () => {
     const p = sight(), way = plan(), j = S.job;
     return {
       in_short: inShort(p, way), lock: p.open ? 'open' : 'locked', open_until: p.until, digging: S.started, version: S.version, today: today(), weekday: new Date(`${today()}T12:00:00Z`).toLocaleDateString('en', { weekday: 'long', timeZone: 'UTC' }),
@@ -241,7 +252,7 @@ export const Page = {
       }),
       ways_out: way ? waysOut(way) : null, ...(S.room?.best ? { places_from_search_yard: S.room.best.map(offer) } : {}),
     };
-  },
+  }),
   question: () => question(nearby()),
   // Draws or changes the job. Every change makes the old answers worthless, because they were for another hole.
   async set(part, where = '') {
@@ -308,8 +319,8 @@ export const Page = {
     for (const [id, token] of Object.entries(tokens)) { const r = await read(token); await file(id, r.answer && r.owner !== id ? { why: 'mismatch' } : r); }
     await noteLock(); draw();
   },
-  async goTo(i = 0) {
-    const spot = S.room?.best?.[i - 100], move = spot ? [spot.x - S.job.x, spot.y - S.job.y] : plan()?.places?.[i], moved = move && W.metresTo(metres(move), wayOf(move));
+  async goTo(i = 0, lang = S.lang) {
+    const spot = S.room?.best?.[i - 100], move = spot ? [spot.x - S.job.x, spot.y - S.job.y] : plan()?.places?.[i], moved = move && inTongue(lang, () => W.metresTo(metres(move), wayOf(move)));
     if (!move) return { ok: false, reason: 'There is no such place. Read the yard again.' };
     S.job = { ...S.job, x: cm(S.job.x + move[0]), y: cm(S.job.y + move[1]) };
     await changed(['moved']);
@@ -330,11 +341,14 @@ export const Page = {
   },
   // The same for an agent: a handful of good spots with numbers from 100 on, which move_job takes like the others. The
   // numbers stay when the wish changes, only the order follows it.
-  async search(wish = '') {
+  async search(wish = '', lang = S.lang) {
+    if (!real()) return inTongue(lang, () => streetOffer(wish));
     const found = await Page.room(); if (!found.ok) return found;
     S.room.best ||= pick(S.room.spots, S.job, S.yard);
-    const best = suits(S.room.best, wish), list = (best || S.room.best).map(offer);
-    return { ok: true, in_short: `${found.fits} of ${found.spots} spots would get a yes from every desk.${list[0] ? ` ${best ? 'Best for this wish' : 'Nearest'}: ${sayOffer(list[0])}.` : ''}${list[1] ? ` ${best ? 'Next' : 'Most open'}: ${sayOffer(list[1])}.` : ''}`, places_all_desks_accept: list, next: 'Offer the first one: its metres and direction, the part of the yard, and how far the buildings and the tree crowns are. Nothing has moved yet.' };
+    return inTongue(lang, () => {
+      const best = suits(S.room.best, wish), list = (best || S.room.best).map(offer);
+      return { ok: true, in_short: `${found.fits} of ${found.spots} spots would get a yes from every desk.${list[0] ? ` ${best ? 'Best for this wish' : 'Nearest'}: ${sayOffer(list[0])}.` : ''}${list[1] ? ` ${best ? 'Next' : 'Most open'}: ${sayOffer(list[1])}.` : ''}`, places_all_desks_accept: list, next: 'Offer the first one: its metres and direction, the part of the yard, and how far the buildings and the tree crowns are. Nothing has moved yet.' };
+    });
   },
   clearRoom() { S.room = null; garden.dots(null); draw(); },
   async putAt({ x, y }) { if (S.started) return; S.job = { ...S.job, x: cm(x), y: cm(y) }; await changed(['moved']); return Page.ask(); },
