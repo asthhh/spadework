@@ -57,6 +57,12 @@ export function inside([x, y], ring) {
 }
 // Metres from a point to the nearest side of a ring.
 export const gapTo = ([x, y], ring) => Math.min(...ring.map((a, i) => { const b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); }));
+// Metres from a point to the nearest tree crown that the photo of a real ground shows (lyon/crowns.py): a mark is a square metre.
+export function crownGap([x, y], crowns) {
+  let far = Infinity;
+  crowns.forEach((row, j) => { for (let i = row.indexOf('#'); i >= 0; i = row.indexOf('#', i + 1)) far = Math.min(far, Math.hypot(Math.max(i - x, x - i - 1, 0), Math.max(j - y, y - j - 1, 0))); });
+  return far;
+}
 // Pushes a dragged job back inside the fence line of the garden. The house stays the visitor's problem: misfit() says so.
 export function keepIn(job, yard) {
   const xs = holes(job).flat().map(p => p[0]), ys = holes(job).flat().map(p => p[1]);

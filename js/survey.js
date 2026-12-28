@@ -1,7 +1,7 @@
 // Where in the whole yard would every desk say yes? One question holds a hole and up to 48 more places around it, so all
 // of a schoolyard takes some fifty questions to each desk. No desk sends its map: each one ticks places, and here the
 // ticks are laid on top of each other. Enough ticks would draw a map, though, so a real owner allows few questions a day.
-import { cm, gapTo, misfit, newId, toAsk } from './job.js';
+import { crownGap, gapTo, misfit, newId, toAsk } from './job.js';
 
 const REACH = [-6, -4, -2, 0, 2, 4, 6], BLOCK = 14;                        // a spot every 2 m, 49 spots to a question
 // What the answers depend on. Another size, depth or tool needs new questions, another place does not.
@@ -23,11 +23,25 @@ export async function survey(job, yard, owners, told) {
   return all;
 }
 
-// A handful of the good spots, for an agent to choose from: the nearest one, and the most open one in each part of the yard.
+// A handful of the good spots, for an agent to choose from: the nearest one, and in each part of the yard the one with the
+// most room to the buildings, the fence and the tree crowns. Every desk may say yes to a spot under an old tree, but no
+// agent offers it: the roots are there.
 export function pick(spots, job, yard) {
-  const open = s => cm(Math.min(...[...yard.houses, ...yard.outline].map(r => gapTo([s.x, s.y], r)))), walls = s => cm(Math.min(...yard.houses.map(r => gapTo([s.x, s.y], r)))), away = s => Math.hypot(s.x - job.x, s.y - job.y);
-  const fine = spots.filter(s => !s.no.length).map(s => ({ x: s.x, y: s.y, open: open(s), metres_to_nearest_building: walls(s), part: [s.y > yard.d / 2 ? 'north' : 'south', s.x < yard.w / 3 ? 'west' : s.x > 2 * yard.w / 3 ? 'east' : ''].filter(Boolean).join('-') }));
+  const gap = (s, rings) => Math.min(...rings.map(r => gapTo([s.x, s.y], r))), away = s => Math.hypot(s.x - job.x, s.y - job.y), short = v => Math.round(v * 10) / 10;
+  const fine = spots.filter(s => !s.no.length).flatMap(s => {
+    const walls = gap(s, yard.houses), crown = crownGap([s.x, s.y], yard.crowns || []); if (crown < 1.5) return [];
+    return [{ x: s.x, y: s.y, open: Math.min(walls, crown, gap(s, yard.outline)), metres_to_nearest_building: short(walls), metres_to_nearest_tree_crown: short(crown), part: [s.y > yard.d / 2 ? 'north' : 'south', s.x < yard.w / 3 ? 'west' : s.x > 2 * yard.w / 3 ? 'east' : ''].filter(Boolean).join('-') }];
+  });
   const best = new Map(); for (const s of fine) if (!best.has(s.part) || s.open > best.get(s.part).open) best.set(s.part, s);
   const nearest = [...fine].sort((a, b) => away(a) - away(b))[0];
   return nearest ? [nearest, ...[...best.values()].filter(s => s !== nearest).sort((a, b) => b.open - a.open)] : [];
+}
+// The page reads the wish itself, in three languages, and puts the spots that suit it first. A small model that only got
+// the list took the nearest one, whatever the visitor had asked for.
+const SIDES = [['north', /\bnorth|север|солтүстік/i], ['south', /\bsouth|(^|[^а-яё])юг|южн|оңтүстік/i], ['east', /\b(north|south)?[- ]?east|восто[кч]|шығыс/i], ['west', /\b(north|south)?[- ]?west|запад|батыс/i]];
+const ROOM = /\bopen\b|away from|far from|further from|farther from|\bmiddle|\bcent(re|er)|подальше|далеко от|дальше от|простор|открыт|середин|алыс|ашық жер|орта/i;
+export function suits(best, wish = '') {
+  const sides = SIDES.filter(([, re]) => re.test(wish)).map(([side]) => side), hits = s => sides.filter(side => s.part.includes(side)).length;
+  if (!sides.length && !ROOM.test(wish)) return null;
+  return [...best].sort((a, b) => hits(b) - hits(a) || b.open - a.open);
 }

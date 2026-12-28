@@ -5,7 +5,7 @@ import { fingerprint, shapeText, holesOf } from '../contract/dig.js';
 import { plusDays } from '../owners/kit/answer.js';
 import { Owners } from './ask.js';
 import { Garden } from './garden.js';
-import { complete, holes, keepIn, KINDS, misfit, newId, place, cm, toAsk } from './job.js';
+import { complete, crownGap, holes, keepIn, KINDS, misfit, newId, place, cm, toAsk } from './job.js';
 import { asks, heard } from './heard.js';
 import { Log } from './log.js';
 import { pack } from './pass.js';
@@ -14,7 +14,7 @@ import { parse } from './parse.js';
 import { decide } from './permit.js';
 import { padlock } from './padlock.js';
 import { sideView } from './side.js';
-import { pick, sort, survey } from './survey.js';
+import { pick, sort, suits, survey } from './survey.js';
 import { dayText, LANGS, WORDS } from './words.js';
 import { linesUnder } from './practice.js';
 import { near } from './near.js';
@@ -182,6 +182,13 @@ function inShort(p, way) {
     way?.move ? W.fits(metres(way.move), wayOf(way.move)) : '', way?.depth_cm ? `${W.shallow(way.depth_cm)}.` : '', way?.no_desk ? W.real.four : way && !way.move && !way.silent && !way.visit ? W.noPlace : ''].filter(Boolean).join(' ');
 }
 
+// A spot from the whole-yard try, as an agent reads it.
+function offer(s) {
+  const move = [s.x - S.job.x, s.y - S.job.y];
+  return { place: 100 + S.room.best.indexOf(s), part_of_the_yard: s.part, metres: Math.round(Math.hypot(...move) * 10) / 10, direction: wayOf(move), metres_to_nearest_building: s.metres_to_nearest_building, metres_to_nearest_tree_crown: s.metres_to_nearest_tree_crown };
+}
+const sayOffer = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, in the ${p.part_of_the_yard} part, ${p.metres_to_nearest_building} m from the nearest building and ${p.metres_to_nearest_tree_crown} m from the nearest tree crown`;
+
 // The ways out of a no: the nearest places that all owners accept, the ones farthest from the trees, a smaller depth.
 function waysOut(way) {
   const all = (way.places || []).map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), metres_to_nearest_tree: treeGap(m) })), by = [...all].sort((a, b) => b.metres_to_nearest_tree - a.metres_to_nearest_tree), far = by[0];
@@ -232,7 +239,7 @@ export const Page = {
         const it = owners.one(r.owner), here = { id: r.owner, name: name(r.owner), says_yes: r.open };
         return it.site ? { ...here, state: !S.asked && r.why === 'silent' ? 'not asked' : S.said[r.owner]?.refused || r.why || 'clear', until: r.answer?.until ?? null, ask_why: real() ? `spadework_owners_${it.id}_${it.network}` : it.network, site: owners.site(r.owner) } : { ...here, state: 'has no desk, so nobody can ask it here' };
       }),
-      ways_out: way ? waysOut(way) : null,
+      ways_out: way ? waysOut(way) : null, ...(S.room?.best ? { places_from_search_yard: S.room.best.map(offer) } : {}),
     };
   },
   question: () => question(nearby()),
@@ -321,13 +328,13 @@ export const Page = {
     }
     return { ok: true, spots: S.room.spots.length, fits: S.room.spots.filter(s => !s.no.length).length };
   },
-  // The same for an agent: a handful of good spots with numbers from 100 on, which move_job takes like the others.
-  async search() {
+  // The same for an agent: a handful of good spots with numbers from 100 on, which move_job takes like the others. The
+  // numbers stay when the wish changes, only the order follows it.
+  async search(wish = '') {
     const found = await Page.room(); if (!found.ok) return found;
-    const best = S.room.best = pick(S.room.spots, S.job, S.yard), way = s => [s.x - S.job.x, s.y - S.job.y];
-    const list = best.map((s, i) => ({ place: 100 + i, part_of_the_yard: s.part, metres: Math.round(Math.hypot(...way(s)) * 10) / 10, direction: wayOf(way(s)), metres_to_nearest_building: s.metres_to_nearest_building }));
-    const say = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, in the ${p.part_of_the_yard} part, ${p.metres_to_nearest_building} m from the nearest building`;
-    return { ok: true, in_short: `${found.fits} of ${found.spots} spots would get a yes from every desk.${list[0] ? ` Nearest: ${say(list[0])}.` : ''}${list[1] ? ` Most open: ${say(list[1])}.` : ''}`, places_all_desks_accept: list, next: 'Offer one that fits the wish. Nothing has moved yet.' };
+    S.room.best ||= pick(S.room.spots, S.job, S.yard);
+    const best = suits(S.room.best, wish), list = (best || S.room.best).map(offer);
+    return { ok: true, in_short: `${found.fits} of ${found.spots} spots would get a yes from every desk.${list[0] ? ` ${best ? 'Best for this wish' : 'Nearest'}: ${sayOffer(list[0])}.` : ''}${list[1] ? ` ${best ? 'Next' : 'Most open'}: ${sayOffer(list[1])}.` : ''}`, places_all_desks_accept: list, next: 'Offer the first one: its metres and direction, the part of the yard, and how far the buildings and the tree crowns are. Nothing has moved yet.' };
   },
   clearRoom() { S.room = null; garden.dots(null); draw(); },
   async putAt({ x, y }) { if (S.started) return; S.job = { ...S.job, x: cm(x), y: cm(y) }; await changed(['moved']); return Page.ask(); },
@@ -390,7 +397,11 @@ export const Page = {
   tools: { get S() { return S; }, get owners() { return owners; }, get real() { return real(); }, log, draw, file, changed, noteLock, today, sight, name, begin: () => { begin(); forget(); return changed(); }, get words() { return W; }, day },
 };
 function forget() { S.asked = null; S.first = null; S.said = {}; S.waiting = new Set(); wasOpen = false; if (S.under) Page.reveal(false); }
-const treeGap = m => { const c = holes({ ...S.job, x: S.job.x + m[0], y: S.job.y + m[1] }).flat(); return S.yard.trees.length ? cm(Math.max(0, Math.min(...S.yard.trees.flatMap(t => c.map(([x, y]) => Math.hypot(x - t.x, y - t.y) - t.r))))) : null; };
+const treeGap = m => {
+  const c = holes({ ...S.job, x: S.job.x + m[0], y: S.job.y + m[1] }).flat();
+  if (real()) return Math.round(Math.min(...c.map(p => crownGap(p, S.yard.crowns))) * 10) / 10;
+  return S.yard.trees.length ? cm(Math.max(0, Math.min(...S.yard.trees.flatMap(t => c.map(([x, y]) => Math.hypot(x - t.x, y - t.y) - t.r))))) : null;
+};
 
 // Looks again every few seconds after anything happened, while someone digs or while a person is on the way, and once a
 // minute when all is quiet.

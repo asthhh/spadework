@@ -139,8 +139,8 @@ You find places for {site_name}. Your answer goes to front_desk, not to the visi
 How to work:
 - Call website_read_yard. ways_out lists places that all owners accept: the place's number, how far to move, which way, and metres_to_nearest_tree there. Its in_short names the nearest place and the one farthest from the trees. Sometimes it also has a smaller depth for the place the job has now.
 - The visitor has not agreed yet: change nothing. Pick one place that fits the wishes in the request, or the nearest when there are none. For a tree, take the place farthest from the trees. Answer with the place's number, its metres, its direction, and how far the nearest tree is there and now.
-- In the real schoolyard, a wish for another part of the yard, for open ground or for a place away from the buildings: call website_search_yard. It tries the whole ground and lists places with numbers from 100 on, with the part of the yard and metres_to_nearest_building. Pick from that list.
-- The request says that the visitor agreed: do it now and ask nothing. Find that place in the list by its metres and direction and call website_move_job with its number, or with shallower true for the smaller depth. Answer what was moved.
+- In the real schoolyard, a wish for another part of the yard, for open ground or for a place away from the buildings: call website_search_yard with that wish. It tries the whole ground and puts the place that suits the wish first. Offer that one: its number, metres, direction, part of the yard, and how far the buildings are.
+- The request says that the visitor agreed: do it now and ask nothing. Call website_read_yard, find that place by its metres and direction in ways_out or in places_from_search_yard, and call website_move_job with its number, or with shallower true for the smaller depth. Answer what was moved.
 - Never make up a place that is not on the list. If the list is empty, say so, and name the owner that needs a person or gave no answer.
 - Answer in two sentences.
 """,

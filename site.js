@@ -379,13 +379,19 @@ export class AssistantMount {
       // Without readable details, open the exact call, so the visitor still sees it.
       exact.open = true;
     }
+    // A browser holds the "close" event back while its tab is hidden, so a pressed button
+    // reports at once. Escape has only the event.
+    const press = (choice) => {
+      dialog.close(choice);
+      AssistantMount.finishDialog(dialog, resolve);
+    };
     const confirmButton = document.createElement("button");
     confirmButton.textContent = content.confirm;
-    confirmButton.addEventListener("click", dialog.close.bind(dialog, "confirm"));
+    confirmButton.addEventListener("click", press.bind(null, "confirm"));
     const declineButton = document.createElement("button");
     declineButton.className = "assistant-decline";
     declineButton.textContent = content.decline;
-    declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
+    declineButton.addEventListener("click", press.bind(null, "decline"));
     // Escape also closes the dialog, without "confirm".
     dialog.addEventListener("close", AssistantMount.finishDialog.bind(null, dialog, resolve));
     dialog.append(exact, confirmButton, declineButton);

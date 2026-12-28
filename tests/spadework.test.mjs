@@ -10,7 +10,7 @@ import { heading, shallower, shared, spares } from '../js/moves.js';
 import { parse } from '../js/parse.js';
 import { pack, readPermit, unpack } from '../js/pass.js';
 import { decide } from '../js/permit.js';
-import { pick as choose, survey } from '../js/survey.js';
+import { pick as choose, suits, survey } from '../js/survey.js';
 import { WORDS } from '../js/words.js';
 import { readLines } from '../owners/kit/lines.js';
 import { dice, PLOT } from '../town/make.mjs';
@@ -235,6 +235,10 @@ test('trying the whole yard gives the same answers as asking about one spot at a
   for (const s of all.filter((_, i) => i % 7 === 0)) { const said = await Promise.all(one.map(d => d.ask(toAsk({ ...job, id: newId(), x: s.x, y: s.y }, yard)))), no = open.filter((_, i) => said[i].answer !== 'clear').map(o => o.id); if (no.length !== s.no.length) strict++; assert.ok(no.every(id => s.no.includes(id)), 'a spare place is never called fine when the spot itself is not'); }
   assert.ok(strict <= 2, 'and it is refused without need only within 2 cm of the rule');
   const best = choose(all, job, yard); assert.ok(best.length >= 5); assert.ok(best.every(s => all.find(a => a.x === s.x && a.y === s.y).no.length === 0));
+  // The page reads the wish itself, in three languages, and an agent finds the spot that suits it at the top.
+  for (const wish of ['I want it in the east, away from the buildings', 'Хочу на востоке, подальше от зданий', 'Шығыс жақта болсын']) assert.match(suits(best, wish)[0].part, /east/, wish);
+  assert.equal(suits(best, 'в юго-западном углу')[0].part, 'south-west'); assert.match(suits(best, 'солтүстік-шығыста')[0].part, /north-east/);
+  assert.equal(suits(best, 'far from the walls')[0].open, Math.max(...best.map(s => s.open))); assert.equal(suits(best, 'Yes, put it there and ask everyone again.'), null, 'no wish, no new order');
 });
 test('the examples in the contract still hold', async () => {
   for (const e of json('contract/examples.json')) {

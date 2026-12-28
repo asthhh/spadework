@@ -131,7 +131,7 @@ h1 { margin: .9rem 0 .5rem; font-size: 2.05rem; line-height: 1.06; font-weight: 
 .try-buttons button { border: 1.5px solid var(--ink); border-radius: 5px; background: #fff; padding: .36rem .7rem .3rem; font-size: .95rem; font-weight: 600; } .try-buttons button:hover { background: #f3efe9; } .try-buttons button[aria-pressed=true] { background: var(--ink); color: #fff; } .try-buttons .reset { border-style: dashed; }
 #try-note, #room-note { font-size: 1rem; line-height: 1.35; } #try-note:not(:empty), #room-note { margin-top: .25rem; }
 #room { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.2rem; align-items: center; } #room .try-buttons { grid-area: 1 / 2 / 3 / 3; margin: 0; }
-.spots circle { r: calc(var(--px) * 4.6px); stroke: #1c110a; stroke-width: calc(var(--px) * 1.3px); animation: open-up .35s ease-out; } .spots .fits { r: calc(var(--px) * 2.6px); fill: #fff; stroke: #0000; stroke-width: calc(var(--px) * 8px); paint-order: stroke; cursor: pointer; } .spots .fits:hover { r: calc(var(--px) * 6px); }
+.spots circle { r: min(calc(var(--px) * 4.6px), .82px); stroke: #1c110a; stroke-width: calc(var(--px) * 1.3px); animation: open-up .35s ease-out; } .spots .fits { r: min(calc(var(--px) * 2.6px), .5px); fill: #fff; stroke: #0000; stroke-width: calc(var(--px) * 8px); paint-order: stroke; cursor: pointer; } .spots .fits:hover { r: calc(var(--px) * 6px); }
 .spots .gas { fill: var(--gas); } .spots .power { fill: var(--power); } .spots .heat { fill: var(--heat); } .spots .fibre { fill: var(--fibre); } .revealed .spots { opacity: 1 !important; }
 
 /* ---- facts and limits ---- */

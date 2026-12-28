@@ -62,8 +62,8 @@ export class Garden {
     this.fit();
   }
 
-  #photo({ photo: p, outline }) {
-    node('image', { href: new URL(`../${p.src}`, import.meta.url).href, x: p.x, y: -p.y - p.d, width: p.w, height: p.d, transform: 'scale(1 -1)', preserveAspectRatio: 'none' }, this.scene);
+  #photo({ photo, around, outline }) {
+    for (const p of [around, photo]) if (p) node('image', { href: new URL(`../${p.src}`, import.meta.url).href, x: p.x, y: -p.y - p.d, width: p.w, height: p.d, transform: 'scale(1 -1)', preserveAspectRatio: 'none' }, this.scene);
     for (const r of outline) { node('path', { d: ring(r), class: 'fence-edge' }, this.scene); node('path', { d: ring(r), class: 'fence' }, this.scene); }
     this.fit();
   }
@@ -132,7 +132,7 @@ export class Garden {
     this.svg.classList.toggle('revealed', !!lines);
     this.above(!!lines || this.spots.childElementCount > 0);
     if (!lines) return;
-    const { photo: p, covers = [], w, d } = this.yard;
+    const { photo, around, covers = [], w, d } = this.yard, p = around || photo;
     node('rect', p ? { x: p.x, y: p.y, width: p.w, height: p.d, class: 'dimmed' } : { x: 0, y: 0, width: w, height: d, class: 'opened' }, this.under);
     for (const l of lines) node('path', { d: path(l.path), class: 'pipe-edge' }, this.under);
     for (const l of lines) node('path', { d: path(l.path), class: `pipe ${l.kind}`, pathLength: 1 }, this.under);
@@ -155,7 +155,7 @@ export class Garden {
   // Where to stand: close enough to see the hole, or above the whole ground (wide). ms: fly there instead of jumping.
   fit(ms = 0) {
     if (!this.yard) return;
-    const { photo: p, view, wide, w, d } = this.yard, W = this.svg.clientWidth || 800, H = this.svg.clientHeight || 600, all = p && this.wide;
+    const { photo, around, view, wide, w, d } = this.yard, W = this.svg.clientWidth || 800, H = this.svg.clientHeight || 600, all = photo && this.wide, p = all && around || photo;
     const s = all ? Math.max(W / p.w, H / p.d, Math.min(W / (w + 12), H / (d + 12))) : p ? Math.min(Math.max(W / 46, 10, H / p.d), 24) : Math.min(Math.max(W / 25, W < 480 ? 20 : 27), 44);
     const seeX = W / s, seeY = H / s, b = this.job ? this.box(this.job) : { x0: 0, x1: 8, y0: 0, y1: 17 }, home = all ? wide : view;
     const start = (lo, hi, see, home, a, z) => { let v = home; if (hi + 2.4 > v + see) v = hi + 2.4 - see; if (lo - 2.4 < v) v = lo - 2.4; return Math.min(Math.max(v, a), Math.max(z - see, a)); };
