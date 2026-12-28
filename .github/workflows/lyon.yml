@@ -1,0 +1,22 @@
+# Downloads the open data for the real part. Lives on its own branch and puts what it got on the branch "lyon-out".
+name: lyon
+on:
+  push:
+    branches: [lyon-data]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: node --max-old-space-size=6000 lyon/fetch.mjs out 2>&1 | tee out.log
+      - if: always()
+        run: |
+          mkdir -p out; mv out.log out/; ls -la out
+          gzip -9 -k out/schools.json || true; rm -f out/schools.json
+          git config user.name "Asadulla Yarulin"; git config user.email jamaltopimbakaif@gmail.com
+          git checkout -q --orphan lyon-out; git rm -rfq --cached .; git add -f out; git commit -qm "Open data of greater Lyon, as downloaded"; git push -qf origin lyon-out
