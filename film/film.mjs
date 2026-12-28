@@ -52,34 +52,32 @@ async function take(name, play) {
 }
 const open = async (url, wait = 2500) => { await page.goto(url, { waitUntil: 'load' }); await page.mouse.move(...at); await sleep(wait); };
 
-await open(`${SITE}?lang=en${Q}`);
-await take('yard', async mark => {
-  await sleep(2500); mark('fence'); await over('#garden', 900, -250, 120); await sleep(300); await over('#garden', 1800, -250, -160); await sleep(900);
-  mark('ask'); await click('[data-do=ask]', 900); await page.waitForSelector('[data-do=take]', { timeout: 60000 }); mark('said'); await sleep(900); await over('#owners li.no', 800); await sleep(4200);
-  mark('take'); await click('[data-do=take]'); await page.waitForSelector('[data-do=reveal]', { timeout: 60000 }); mark('open'); await sleep(4200);
-  mark('reveal'); await click('[data-do=reveal]'); await sleep(8500);
-  mark('back'); await click('[data-do=reveal]'); await sleep(2200);
-  for (const [i, what] of ['nudge', 'silent', 'fake', 'edit', 'back2'].entries()) { mark(what); await click(`.try-buttons button:nth-child(${i + 1})`); await sleep(300); await idle(); mark(`${what} done`); await sleep(4800); }
-  await click('.try-buttons .reset'); await sleep(1500);
+const has = name => !only.length || only.includes(name), top = () => page.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' }));
+if (has('real')) await open(`${SITE}?at=lyon&lang=en${Q}`, 5000);
+await take('real', async mark => {
+  await sleep(2600); mark('pit'); await over('#garden .job', 1200); await sleep(1600);
+  mark('ask'); await click('#next [data-do=ask]', 1100); await page.waitForSelector('#next [data-do=take]', { timeout: 60000 }); mark('said'); await sleep(1100); await over('#owners li.fibre', 900); await sleep(3600);
+  mark('lines'); await click('#next [data-do=reveal]', 1000); await sleep(10000);
+  mark('take'); await click('#next [data-do=take]', 1000); await page.waitForFunction(() => document.querySelectorAll('#owners li.yes').length === 4, null, { timeout: 60000 }); mark('four'); await sleep(1300); await over('#owners li.water', 1000); await sleep(6000);
 });
-await take('gate', async mark => {
-  if (!await page.locator('#next a.also').count()) { await page.evaluate("import('./js/page.js').then(async m => { await m.Page.ask(); await m.Page.takePlace(0); })"); await sleep(1500); }
-  const href = await page.getAttribute('#next a.also', 'href'); await page.goto(href); await sleep(1500); mark('permit'); await sleep(6000);
+if (has('wish')) await open(`${SITE}?at=lyon&lang=en&wish${Q}`, 5000);
+await take('wish', async mark => {
+  await click('#next [data-do=ask]', 500); await page.waitForSelector('#next [data-do=take]', { timeout: 60000 }); await sleep(1600);
+  mark('say'); await click('#sayings button:nth-child(2)', 1000); mark('sent'); await page.waitForSelector('#garden .spots circle', { timeout: 90000 }); mark('dots'); await answered(); mark('answer'); await sleep(7500);
+  mark('yes'); await click('#ns-input', 800); await page.keyboard.type('Yes, put it there and ask everyone again.', { delay: 48 }); await sleep(350); await click('#ns-send', 500); mark('sent yes');
+  await page.waitForSelector('dialog.assistant-review[open]', { timeout: 90000 }); mark('asks me'); await sleep(2800); await click('dialog.assistant-review button:not(.assistant-decline)'); mark('agreed'); await answered(); mark('moved'); await sleep(8000);
 });
-await open(`${SITE}?lang=en&talk${Q}`);
-await take('talk', async mark => {
-  await sleep(600); await scroll('#talk .talk'); await sleep(900);
-  mark('one'); await click('#sayings button:nth-child(1)'); await page.waitForSelector('dialog.assistant-review[open]', { timeout: 90000 }); mark('asks me'); await sleep(2600);
-  await click('dialog.assistant-review button:not(.assistant-decline)'); mark('agreed'); await answered(); mark('answer one'); await sleep(6000);
-  mark('two'); await click('#sayings button:nth-child(2)'); await page.waitForSelector('.ns-consent-actions button', { timeout: 90000 }); mark('card'); await sleep(3600);
-  await click(page.locator('.ns-consent-actions button').first()); mark('allowed'); await sleep(500); await answered(); mark('answer two'); await sleep(8000);
-  mark('three'); await click('#sayings button:nth-child(3)'); await sleep(500); await answered(); mark('answer three'); await sleep(8000);
+if (has('why') || has('tries')) await open(`${SITE}?lang=en&why${Q}`);
+await take('why', async mark => {
+  await sleep(2600); mark('ask'); await click('#next [data-do=ask]', 1000); await page.waitForSelector('#next [data-do=take]', { timeout: 60000 }); mark('said'); await sleep(2800);
+  mark('why'); await click('#owners li.gas button.why', 1000); mark('sent'); await page.waitForSelector('.ns-consent-actions button', { timeout: 90000 }); mark('card'); await sleep(4500);
+  await click(page.locator('.ns-consent-actions button').first(), 900); mark('allowed'); await page.waitForFunction(() => document.querySelector('#owners li.gas .voice')?.textContent.length > 40, null, { timeout: 90000 }); mark('voice'); await answered(); mark('answer'); await sleep(9000);
 });
-await open(`${SITE}?lang=en&desk${Q}`);
-await take('desk', async mark => {
-  await page.selectOption('#which', '16'); await sleep(900); await click('[data-do=ask]'); await page.waitForSelector('#next a.also', { timeout: 60000 }); mark('visit'); await sleep(2500);
-  const href = await page.getAttribute('#next a.also', 'href'); await over('#next a.also'); await sleep(400); await page.goto(href); await sleep(2500); mark('desk'); await sleep(5000);
-  mark('yes'); await click('button.main, .ask button, button:has-text("We marked the ground")'); await sleep(4000);
+await take('tries', async mark => {
+  if (!has('why')) { await click('#next [data-do=ask]'); await page.waitForSelector('#next [data-do=take]', { timeout: 60000 }); }
+  await top(); await sleep(1200); await click('#next [data-do=take]', 800); await page.waitForSelector('#next [data-do=reveal]', { timeout: 60000 }); mark('open'); await sleep(4000);
+  mark('reveal'); await click('#next [data-do=reveal]', 900); await sleep(6500); await click('#next [data-do=reveal]', 500); await sleep(1500);
+  for (const what of ['Slip in a fake', 'Turn a no', 'Move it 10', 'Switch off', 'Come back']) { mark(what); await click(`#tries button:has-text("${what}")`, 900); await sleep(300); await idle(); mark(`${what} done`); await sleep(5200); }
 });
 if (only.includes('check')) for (let n = 1; n <= Number(process.env.RUNS || 1); n++) { // the ten talks of eval/talk.js, with the real model
   await open(`${SITE}?lang=en&check${n}${Q}`);
