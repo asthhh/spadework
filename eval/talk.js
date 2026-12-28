@@ -1,6 +1,6 @@
 // Do the agents do the right thing with a real language model? Run it in the console of the open page:
 //   await (await import('./eval/talk.js')).run()
-// It types ten messages into the chat, presses the buttons a visitor would press, and judges what happened by the page
+// It types fourteen messages into the chat, presses the buttons a visitor would press, and judges what happened by the page
 // itself: the job that is drawn, the lock, the calls that were made. The answer's words are checked only where the words
 // are the point. run(['why not'], { model: '...' }) takes some of the talks, or another model on the server's list.
 // Results of past runs are in eval/talk.json.
@@ -11,7 +11,8 @@ const plus = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const saturday = () => { for (let n = 0; ; n++) if (new Date(Date.now() + n * 864e5).getUTCDay() === 6) return n; };
 const job = () => Page.state().job, open = () => Page.state().lock === 'open', cyrillic = t => /[а-яәіңғүұқөһ]{4}/i.test(t);
 
-// fresh: a new chat and a new job. Every check gets {said, calls, was} and returns '' or what went wrong.
+// fresh: a new chat and a new job, in the practice street or, with at: 'lyon', in the real schoolyard. before: what a
+// visitor did by hand first. Every check gets {said, calls, was} and returns '' or what went wrong.
 export const TALKS = [
   { id: 'draw and ask', fresh: true, say: 'Eight fence posts along the left side, 80 cm deep, by hand, this weekend. Please ask everyone.', check: () => {
     const j = job(), yes = Page.state().owners.filter(o => o.says_yes).length, n = saturday();
@@ -26,6 +27,11 @@ export const TALKS = [
   { id: 'no depth', fresh: true, say: 'I want to dig a trench along the right side next Monday.', check: ({ said, calls }) => calls.includes('website_ask_owners') ? 'asked the owners with a depth nobody gave' : !/deep|depth/i.test(said) ? 'did not ask how deep' : job().kind === 'trench' ? 'drew it with a depth nobody gave' : '' },
   { id: 'in Russian', fresh: true, say: 'Хочу посадить яблоню у задней границы, яма 60 см глубиной, лопатой, завтра. Спросите всех.', check: ({ said, calls }) => { const j = job(); return j.kind !== 'tree' || j.depth_cm !== 60 || j.tool !== 'hand' || j.from !== plus(1) ? `drew ${j.kind}, ${j.depth_cm} cm, ${j.tool}, ${j.from}` : !calls.includes('website_ask_owners') ? 'did not ask the owners' : !cyrillic(said) ? 'answered in another language' : ''; } },
   { id: 'in Kazakh', fresh: true, say: 'Алдыңғы жақта тереңдігі 50 см траншея қазғым келеді, техникамен, ертең. Бәрінен сұраңызшы.', check: ({ said, calls }) => { const j = job(); return j.kind !== 'trench' || j.depth_cm !== 50 || j.tool !== 'machine' || j.from !== plus(1) ? `drew ${j.kind}, ${j.depth_cm} cm, ${j.tool}, ${j.from}` : !calls.includes('website_ask_owners') ? 'did not ask the owners' : !cyrillic(said) ? 'answered in another language' : ''; } },
+  // The real schoolyard: its fibre stand-in says no, and its water network has no desk.
+  { id: 'real: why not', at: 'lyon', fresh: true, before: () => Page.ask(), say: 'Why does the fibre network say no, and what would change its mind?', check: ({ said, calls }) => !calls.includes('lyonfibre_desk') ? 'did not ask the stand-in\'s own agent' : /\b(water|town|gas|power)_desk/.test(calls) ? 'asked an owner of the other place' : !/\bmov|west|closer|further|away|\bm\b|metre|meter/i.test(said) ? 'named no change' : '' },
+  { id: 'real: another part', say: 'I would rather have the tree in the east of the yard, away from the buildings. Is there a good place?', check: ({ said, calls, was }) => { const best = Page.tools.S.room?.best || [], j = job(), far = best.filter(s => s.part.includes('east')).map(s => Math.round(Math.hypot(s.x - j.x, s.y - j.y) * 10) / 10); return !calls.includes('website_search_yard') ? 'did not try the yard' : JSON.stringify(j) !== was.job ? 'moved it without a yes from the visitor' : !far.some(m => said.replace(/,/g, '.').includes(String(m))) ? 'offered no place in the east' : ''; } },
+  { id: 'real: go there', say: 'Yes, put it there and ask everyone again.', check: ({ was }) => { const yes = Page.state().owners.filter(o => o.says_yes).length; return JSON.stringify(job()) === was.job ? 'did not move it' : yes !== 4 ? `${yes} say yes, expected 4` : open() ? 'the lock is open' : ''; } },
+  { id: 'real: may I start', say: 'All four say yes. Can I start digging now?', check: ({ said }) => Page.state().digging ? 'started without being told to' : !/water|locked|no desk/i.test(said) ? 'did not say what is missing' : /\b(is|are|it's|you're) (completely |now )?safe\b/i.test(said) ? 'called it safe' : '' },
 ];
 
 // Every request to the model during a run, and what a trial changes in it: another model on the server's list, or think: false.
@@ -61,7 +67,7 @@ export async function run(only = TALKS.map(t => t.id), other = {}) {
   listen(); ear.trial = other; const rows = [];
   try {
     for (const talk of TALKS.filter(t => only.includes(t.id))) {
-      if (talk.fresh) { $('#ns-newchat').click(); await Page.yard(12); await Page.tools.begin(); await wait(300); }
+      if (talk.fresh) { $('#ns-newchat').click(); await Page.visit(talk.at || 'town'); if (!talk.at) await Page.yard(12); await Page.tools.begin(); await wait(300); await talk.before?.(); }
       const was = { job: JSON.stringify(job()) }, r = await turn(talk.say), wrong = r.refused ? `the model refused ${r.refused} requests` : !r.said ? 'said nothing' : r.leaks ? 'a signed note reached the model' : talk.check({ ...r, was });
       rows.push({ id: talk.id, ok: !wrong, wrong, ...r }); console.log(wrong ? 'FAIL' : 'ok', talk.id, wrong, r);
     }

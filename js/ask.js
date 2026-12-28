@@ -6,14 +6,19 @@ import { readAnswer } from '../contract/dig.js';
 export class Owners {
   constructor(list, base, wait = 7000) { Object.assign(this, { list, base, wait, open: new Map(), off: new Set(), turn: {}, lines: {}, drop: {} }); }
   get ids() { return this.list.owners.map(o => o.id); }
-  site(id) { return new URL(this.list.owners.find(o => o.id === id).site, this.base).href; }
+  one(id) { return this.list.owners.find(o => o.id === id); }
+  // What runs in this owner's lines: gas, water, power, heat or fibre. It picks the colour and the sign on the padlock.
+  kind(id) { return this.one(id).kind || id; }
+  // An owner may be on the list without a desk. It is counted all the same, and nobody else can say yes for it.
+  get desks() { return this.ids.filter(id => this.one(id).site); }
+  site(id) { return new URL(this.one(id).site, this.base).href; }
   // The page of this owner's desk, for a person there. The job number lets the desk find the question.
   desk(id, job, lang) { return `${this.site(id)}?job=${job}&l=${lang}`; }
 
-  // Sends the question to all owners. Calls told(id, result) as each answers: {answer, token} when a listed key signed it,
+  // Sends the question to all owners that have a desk. Calls told(id, result) as each answers: {answer, token} when a listed key signed it,
   // {why} when the note is no good, {refused, say} when the owner will not answer, {silent} when nothing came back.
   ask(question, told) {
-    return Promise.all(this.ids.map(async id => { const result = await this.#call(id, 'check_shape', {}, { dig_ask: question }); await told(id, result); return result; }));
+    return Promise.all(this.desks.map(async id => { const result = await this.#call(id, 'check_shape', {}, { dig_ask: question }); await told(id, result); return result; }));
   }
   // The newest note an owner has for a job. A yes that was taken back shows up here.
   latest(id, job) { return this.#call(id, 'latest_answer', { job }, {}); }

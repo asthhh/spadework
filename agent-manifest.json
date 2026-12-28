@@ -30,12 +30,13 @@
     "https://town-gas.jamaltopimbakaif.workers.dev",
     "https://town-water.jamaltopimbakaif.workers.dev",
     "https://town-power.jamaltopimbakaif.workers.dev",
-    "https://town-fibre.jamaltopimbakaif.workers.dev"
+    "https://town-fibre.jamaltopimbakaif.workers.dev",
+    "https://asthhh.github.io"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the four owners' sites in allowed_peers, each after the visitor agrees."
+    "note": "Calls only the owners' sites: four of the practice street, each after the visitor agrees, and four stand-ins of the real schoolyard, which are folders of this site."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -82,6 +83,7 @@
       "draw_job",
       "ask_owners",
       "move_job",
+      "search_yard",
       "start_digging",
       "check_permit",
       "owners_here"

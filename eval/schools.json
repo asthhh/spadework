@@ -1,0 +1,87 @@
+{
+ "grounds": 476,
+ "open_maps_of": "2026-12-28",
+ "trees_per_ground": 500,
+ "seed": 1,
+ "room_m": 0.5,
+ "map_off_by_1_5_m": {
+  "trees": 229743,
+  "some_owner_says_no": 9101,
+  "some_owner_says_no_pct": 4,
+  "pit_right_over_a_line_pct": 1.1,
+  "of_these_exactly_one_owner_says_no_pct": 90.1,
+  "of_these_says_no_pct": {
+   "gas": 20.2,
+   "power": 67.9,
+   "heat": 16.3,
+   "fibre": 6
+  },
+  "of_these_missed_when_only_this_owner_is_asked_pct": {
+   "gas": 79.8,
+   "power": 32.1,
+   "heat": 83.7,
+   "fibre": 94
+  },
+  "of_these_missed_when_everyone_but_this_owner_is_asked_pct": {
+   "gas": 12.1,
+   "power": 59.9,
+   "heat": 13.8,
+   "fibre": 4.3
+  },
+  "of_these_saved_by_one_round_and_a_move_up_to_3_m_pct": 76,
+  "mean_move_m": 1.45,
+  "grounds_where_this_many_owners_say_no_somewhere": {
+   "0": 127,
+   "1": 180,
+   "2": 118,
+   "3": 45,
+   "4": 6
+  },
+  "grounds_where_this_owner_says_no_somewhere": {
+   "gas": 132,
+   "power": 298,
+   "heat": 76,
+   "fibre": 69
+  }
+ },
+ "map_off_by_0_5_m": {
+  "trees": 229743,
+  "some_owner_says_no": 5537,
+  "some_owner_says_no_pct": 2.4,
+  "pit_right_over_a_line_pct": 1.1,
+  "of_these_exactly_one_owner_says_no_pct": 93.9,
+  "of_these_says_no_pct": {
+   "gas": 16.1,
+   "power": 68.8,
+   "heat": 17.8,
+   "fibre": 3.7
+  },
+  "of_these_missed_when_only_this_owner_is_asked_pct": {
+   "gas": 83.9,
+   "power": 31.2,
+   "heat": 82.2,
+   "fibre": 96.3
+  },
+  "of_these_missed_when_everyone_but_this_owner_is_asked_pct": {
+   "gas": 11.1,
+   "power": 63.9,
+   "heat": 15.8,
+   "fibre": 3
+  },
+  "of_these_saved_by_one_round_and_a_move_up_to_3_m_pct": 88.6,
+  "mean_move_m": 1.25,
+  "grounds_where_this_many_owners_say_no_somewhere": {
+   "0": 188,
+   "1": 174,
+   "2": 89,
+   "3": 21,
+   "4": 4
+  },
+  "grounds_where_this_owner_says_no_somewhere": {
+   "gas": 81,
+   "power": 248,
+   "heat": 69,
+   "fibre": 33
+  }
+ }
+}

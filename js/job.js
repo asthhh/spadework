@@ -40,14 +40,23 @@ export function holes(job) {
   return [box(0, job.length_m, job.width_m)];
 }
 
-// Why a job does not fit in this garden: 'outside', 'house', or '' when it fits.
+// Why a job does not fit in this garden: 'outside', 'house', or '' when it fits. A practice yard is one rectangle with one
+// house. A real ground (yard.outline) has corners where it has them, and as many buildings as it has.
 export function misfit(job, yard) {
   const corners = holes(job).flat(), h = yard.house;
+  const sides = holes(job).flatMap(ring => ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length]; return [0, .25, .5, .75].map(t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }));
+  if (yard.outline) return sides.some(p => !yard.outline.some(r => inside(p, r))) ? 'outside' : sides.some(p => yard.houses.some(r => inside(p, r))) ? 'house' : '';
   if (corners.some(([x, y]) => x < -0.01 || y < -0.01 || x > yard.w + 0.01 || y > yard.d + 0.01)) return 'outside';
-  const sides = corners.flatMap((p, i) => { const q = corners[(i + 1) % corners.length]; return [0, .25, .5, .75].map(t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); });
   const solid = job.kind === 'posts' ? corners : sides;
   return solid.some(([x, y]) => x > h.x && x < h.x + h.w && y > h.y && y < h.y + h.d) ? 'house' : '';
 }
+export function inside([x, y], ring) {
+  let is = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = [ring[i], ring[j]]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) is = !is; }
+  return is;
+}
+// Metres from a point to the nearest side of a ring.
+export const gapTo = ([x, y], ring) => Math.min(...ring.map((a, i) => { const b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); }));
 // Pushes a dragged job back inside the fence line of the garden. The house stays the visitor's problem: misfit() says so.
 export function keepIn(job, yard) {
   const xs = holes(job).flat().map(p => p[0]), ys = holes(job).flat().map(p => p[1]);
@@ -64,6 +73,7 @@ export function toAsk(job, yard, spares = []) {
 
 // A place in the garden for words such as "along the left side".
 export function place(job, yard, where) {
+  if (yard.spots) { const [x, y] = yard.spots[where] || yard.start; return keepIn({ ...job, turn: 0, x, y }, yard); }
   const row = job.kind === 'posts' || job.kind === 'trench', long = job.kind === 'posts' ? (job.count - 1) * job.gap_m + job.width_m : job.length_m, off = Math.max(job.width_m / 2, 0.15) + 0.15;
   const h = yard.house, middleY = Math.min(long / 2 + 1.8, yard.d / 2), side = { left: off, right: yard.w - off };
   if (row && side[where] !== undefined) return keepIn({ ...job, turn: 90, x: side[where], y: middleY }, yard);

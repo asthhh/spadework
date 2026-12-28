@@ -1,5 +1,4 @@
-/* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
-.assistant { margin-top: 48px; }
+/* The assistant: its chat stands under the question, in a column as narrow as a phone. */
 
 /* The runtime reads these variables for its chat, settings and agent panels.
    The chat background below also uses --ns-bg. White text sits on --ns-primary (the
@@ -18,16 +17,20 @@
   --ns-muted: #6b5546;
 }
 
-.assistant-panels {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 13rem;
-  gap: 16px;
-  margin-top: 16px;
-}
-
-/* Set the height once the runtime has mounted the chat, so a failed load leaves no
-   empty box. */
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 34rem; }
+/* The chat has no box of its own: it grows with the column and the page scrolls, while the yard and the locks stay in
+   place beside it. chat-follow.js keeps the newest message in view, and the field sticks to the bottom of the window. */
+#agent-app { display: flex; flex-direction: column; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] > .ns-chat { height: auto; min-height: 0; overflow: visible; border: 0; border-radius: 0; }
+#agent-app .ns-msgs { flex: none; overflow: visible; padding: .55rem 0 .6rem; }
+#agent-app .ns-msg { max-width: 94%; font-size: 1rem; line-height: 1.38; }
+#agent-app .ns-inputbar { position: sticky; bottom: 0; z-index: 1; flex-wrap: wrap; gap: 0 .9rem; padding: .3rem 0 .45rem; border: 0; background: #fff; }
+#agent-app .ns-inputbar input { flex: 1 1 60%; border: 2px solid var(--ink); border-right: 0; border-radius: 6px 0 0 6px; padding: .5rem .65rem; font-size: 1rem; height: 2.7rem; }
+#agent-app .ns-inputbar #ns-send { height: 2.7rem; margin-left: -.9rem; border: 2px solid var(--ink); border-radius: 0 6px 6px 0; background: #f3efe9; color: var(--ink); padding: 0 .85rem; font-weight: 700; }
+#agent-app .ns-inputbar #ns-newchat { flex: none; padding: .3rem 0 0; border: 0 !important; border-radius: 0; color: var(--soft) !important; font-weight: 400; font-size: .92rem; text-decoration: underline; text-underline-offset: 3px; }
+#agent-app:not(:has(.ns-msg.user)) #ns-newchat { display: none; }
+#agent-app .at-work { font-size: .95rem; } #agent-app .at-work > summary, #agent-app .ns-settings > summary { cursor: pointer; color: var(--soft); padding: .22rem 0; font-size: .95rem; }
+#agent-app .at-work [data-ns-slot="agents"] > .ns-agents { padding: .6rem 0; border: 0; } #agent-app .ns-settings { border: 0; padding: 0; }
+#agent-app .ns-action-status { padding: .2rem 0 !important; font-size: .95rem !important; color: var(--soft); }
 /* The runtime gives the chat no background of its own. Keep --ns-msgbg different from
    --ns-bg, or bot replies lose their bubble. */
 #agent-app .ns-chat { background: var(--ns-bg); }
@@ -73,8 +76,9 @@
 #agent-app .ns-consent-actions button { white-space: nowrap; }
 
 /* The lock's own line under the newest answer, worked out from the signatures. */
-#assistant-status { margin-bottom: .8rem; }
-#lock-line { margin: 0; padding: .6rem 1rem .5rem; border-top: 1px solid var(--ns-border); font: 700 .98rem/1.35 Overpass, sans-serif; color: #b3261e; }
+#assistant-status { margin: .1rem 0 .35rem; color: var(--soft); font-size: .92rem; line-height: 1.35; }
+#lock-line { flex: 1 0 100%; margin: 0 0 .3rem; font: 700 1rem/1.35 Overpass, sans-serif; color: #b3261e; }
+#agent-app:not(:has(.ns-msg.user)) #lock-line { display: none; }
 #lock-line.is-open { color: var(--open); }
 
 /* site.js and the runtime add their confirmation dialogs to <body>, outside #agent-app.
@@ -95,7 +99,6 @@ body > dialog button { margin-right: 8px; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
 @media (max-width: 760px) {
-  .assistant-panels { grid-template-columns: 1fr; }
   /* On a phone, each detail goes under its label, so an email is not split. */
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }

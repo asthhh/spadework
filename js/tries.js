@@ -9,9 +9,9 @@ export class Tries {
   constructor(page) { this.page = page; this.now = ''; this.text = ''; this.before = null; }
   draw(W) {
     const { S } = this.page.tools, box = $('#tries');
-    box.hidden = (!S.asked && !this.now) || !!S.under;
+    box.hidden = (!S.asked && !this.now) || !!S.under || this.page.tools.real;
     const make = (key, text, cls = '') => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, className: cls, onclick: () => key === 'reset' ? this.reset() : this.run(key) }); if (key !== 'reset') b.setAttribute('aria-pressed', key === this.now); b.disabled = this.busy; return b; };
-    $('.try-buttons').replaceChildren(...Object.entries(W.tries).map(([k, t]) => make(k, t)), ...(this.now ? [make('reset', W.reset, 'reset')] : []));
+    $('#tries .try-buttons').replaceChildren(...Object.entries(W.tries).map(([k, t]) => make(k, t)), ...(this.now ? [make('reset', W.reset, 'reset')] : []));
     if ($('#try-note').textContent !== this.text) $('#try-note').textContent = this.text;
   }
   async run(key) {
@@ -25,7 +25,7 @@ export class Tries {
       this.text = await this[key]() || '';
     } finally { this.busy = false; this.page.tools.noteLock(); this.page.tools.draw(); }
   }
-  async reset() { if (this.busy) return; this.busy = true; try { await this.#restore(); } finally { this.busy = false; this.now = ''; this.text = ''; this.page.tools.noteLock(); this.page.tools.draw(); } }
+  async reset() { if (this.busy || !this.now) return; this.busy = true; try { await this.#restore(); } finally { this.busy = false; this.now = ''; this.text = ''; this.page.tools.noteLock(); this.page.tools.draw(); } }
   async #restore() {
     const { S, owners, changed } = this.page.tools, b = this.before;
     owners.off.clear(); owners.ids.forEach(id => owners.hangUp(id));
@@ -45,7 +45,7 @@ export class Tries {
   async #open() { const { sight } = this.page.tools; if (!sight().open) { await this.#afresh({}); if (!sight().open) await this.page.takePlace(0); } return sight().open; }
 
   async nudge() { await this.#open(); await this.page.nudge(.1, 0); return this.page.tools.words.broke.nudge; }
-  async silent() { const { owners, name, words } = this.page.tools; owners.hangUp('water'); owners.off.add('water'); await this.#afresh({}); return words.broke.silent(name('water')); }
+  async silent() { await this.#open(); const { owners, name, words } = this.page.tools; owners.hangUp('water'); owners.off.add('water'); await this.#afresh({}); return words.broke.silent(name('water')); }
   async fake() {
     const { file, owners, name, words } = this.page.tools, row = await this.#refused();
     await file(row.owner, await readAnswer(await lookAlike(row.answer), owners.list));

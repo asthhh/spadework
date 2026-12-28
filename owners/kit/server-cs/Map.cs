@@ -20,7 +20,7 @@ public sealed class Map(Line[] lines, Rules rules)
         int wkt = head.IndexOf("wkt"), depth = head.IndexOf("depth_cm"), person = head.IndexOf("person");
         var lines = rows.Skip(1).Where(r => r.Count > depth).Select(r => new Line(
             Regex.Matches(r[wkt], @"(-?[\d.]+(?:[eE][-+]?\d+)?)\s+(-?[\d.]+(?:[eE][-+]?\d+)?)").Select(m => new Point(double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))).ToArray(),
-            int.Parse(r[depth], CultureInfo.InvariantCulture), person >= 0 && r[person].Trim().ToLowerInvariant() is "yes" or "true" or "1")).ToArray();
+            string.IsNullOrWhiteSpace(r[depth]) ? 0 : int.Parse(r[depth], CultureInfo.InvariantCulture), person >= 0 && r[person].Trim().ToLowerInvariant() is "yes" or "true" or "1")).ToArray();
         return new Map(lines, rules);
     }
     public Rules Rules => rules;

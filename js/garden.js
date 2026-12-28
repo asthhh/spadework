@@ -1,4 +1,5 @@
 // Draws the garden from above. World units are metres, x right and y away from the street; screen() turns them into pixels.
+// A real yard is not drawn: it is a photo from above, with north at the top.
 // Nothing here knows about pipes: the reveal layer gets its lines from the owners after the lock has opened.
 import { dice } from '../town/dice.js';
 import { holes, cm, keepIn } from './job.js';
@@ -16,11 +17,11 @@ const ring = pts => path(pts) + 'Z';
 const rect = (x, y, w, h) => ring([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
 
 export class Garden {
-  constructor(svg, { onMove, onDrop, onTurn }) {
-    Object.assign(this, { svg, onMove, onDrop, onTurn });
+  constructor(svg, { onMove, onDrop, onTurn, onPick }) {
+    Object.assign(this, { svg, onMove, onDrop, onTurn, onPick });
     this.world = node('g', { class: 'world' }, svg);
     this.scene = node('g', {}, this.world); this.under = node('g', { class: 'under' }, this.world);
-    this.houses = node('g', { class: 'houses' }, this.world); this.trees = node('g', {}, this.world); this.marks = node('g', { class: 'marks' }, this.world);
+    this.houses = node('g', { class: 'houses' }, this.world); this.trees = node('g', {}, this.world); this.spots = node('g', { class: 'spots' }, this.world); this.marks = node('g', { class: 'marks' }, this.world);
     this.notes = node('g', { class: 'notes' }, svg);
     this.view = { s: 30, tx: 0, ty: 0 };
     new ResizeObserver(() => this.fit()).observe(svg);
@@ -29,8 +30,10 @@ export class Garden {
 
   // ---- the picture ---------------------------------------------------------------------------------------------------
   show(yard, neighbours) {
-    this.yard = yard;
-    this.scene.replaceChildren(); this.houses.replaceChildren(); this.trees.replaceChildren(); this.under.replaceChildren();
+    this.yard = yard; this.wide = false;
+    this.scene.replaceChildren(); this.houses.replaceChildren(); this.trees.replaceChildren(); this.under.replaceChildren(); this.spots.replaceChildren();
+    this.svg.classList.toggle('real', !!yard.photo);
+    if (yard.photo) return this.#photo(yard);
     const g = this.scene, roll = dice(yard.number * 97), { w, d } = yard;
     node('rect', { x: -40, y: -20, width: 100, height: 80, class: 'grass-far' }, g);
     for (let i = 0; i < 20; i++) node('rect', { x: i * w / 20, y: 0, width: w / 20 + .01, height: d, class: i % 2 ? 'mown-a' : 'mown-b' }, g);
@@ -59,6 +62,11 @@ export class Garden {
     this.fit();
   }
 
+  #photo({ photo: p, outline }) {
+    node('image', { href: new URL(`../${p.src}`, import.meta.url).href, x: p.x, y: -p.y - p.d, width: p.w, height: p.d, transform: 'scale(1 -1)', preserveAspectRatio: 'none' }, this.scene);
+    for (const r of outline) { node('path', { d: ring(r), class: 'fence-edge' }, this.scene); node('path', { d: ring(r), class: 'fence' }, this.scene); }
+    this.fit();
+  }
   #house(g, h, door, main) {
     const { x, y, w, d } = h, over = .35, X = x - over, Y = y - over, W = w + 2 * over, D = d + 2 * over, r = D * .42;
     node('path', { d: ring([[X, Y], [X + 1.5, Y + 1.7], [X + W + 1.5, Y + 1.7], [X + W + 1.5, Y + D + 1.7], [X + 1.5, Y + D + 1.7], [X, Y + D]]), class: 'shade' }, g);
@@ -105,12 +113,14 @@ export class Garden {
     if (move) {
       const from = this.screen([box.x1 > box.x0 ? (move[0] >= 0 ? box.x1 : box.x0) : job.x, job.y]), to = this.screen([(move[0] >= 0 ? box.x1 : box.x0) + move[0], job.y + move[1]]);
       node('path', { d: `M${from}L${to}`, class: 'arrow', 'marker-end': 'url(#tip)' }, this.notes);
-      const mid = [Math.max(from[0], to[0]) + 14, (from[1] + to[1]) / 2 + 5];
+      const mid = [Math.max(this.screen([box.x1, 0])[0], to[0]) + 14, (from[1] + to[1]) / 2 + 5];   // clear of the hole and of the arrow
       this.#tag(mid, moveLabel, 'move-tag');
     }
   }
   #tag([x, y], text, cls) {
-    const t = node('text', { x, y, class: cls }, this.notes, text), b = t.getBBox();
+    const t = node('text', { x, y, class: cls }, this.notes, text), over = x + t.getBBox().width + 12 - (this.svg.clientWidth || 800);
+    if (over > 0) { t.setAttribute('x', x - over); t.setAttribute('y', y + 44); }      // no room beside the hole: under it, then
+    const b = t.getBBox();
     this.notes.insertBefore(node('rect', { x: b.x - 9, y: b.y - 5, width: b.width + 18, height: b.height + 9, rx: 5, class: cls + '-box' }), t);
   }
   box(job) { const p = holes(job).flat(); return { x0: Math.min(...p.map(q => q[0])), x1: Math.max(...p.map(q => q[0])), y0: Math.min(...p.map(q => q[1])), y1: Math.max(...p.map(q => q[1])) }; }
@@ -120,25 +130,55 @@ export class Garden {
   reveal(lines, first, hits) {
     this.under.replaceChildren();
     this.svg.classList.toggle('revealed', !!lines);
+    this.above(!!lines || this.spots.childElementCount > 0);
     if (!lines) return;
-    node('rect', { x: 0, y: 0, width: this.yard.w, height: this.yard.d, class: 'opened' }, this.under);
-    for (const l of lines) { node('path', { d: path(l.path), class: `pipe-edge ${l.owner}` }, this.under); node('path', { d: path(l.path), class: `pipe ${l.owner}`, pathLength: 1 }, this.under); }
+    const { photo: p, covers = [], w, d } = this.yard;
+    node('rect', p ? { x: p.x, y: p.y, width: p.w, height: p.d, class: 'dimmed' } : { x: 0, y: 0, width: w, height: d, class: 'opened' }, this.under);
+    for (const l of lines) node('path', { d: path(l.path), class: 'pipe-edge' }, this.under);
+    for (const l of lines) node('path', { d: path(l.path), class: `pipe ${l.kind}`, pathLength: 1 }, this.under);
+    for (const [cx, cy] of covers) node('circle', { cx, cy, r: .42, class: 'cover' }, this.under);
     for (const [i, h] of first.entries()) node('path', { d: ring(h), class: 'first' + (hits.includes(i) ? ' hit' : '') }, this.under);
-    this.fit();
+    if (!p) this.fit();
+  }
+
+  // Every spot that was tried: white where all desks said yes, else in the colour of the first one that did not.
+  dots(spots) {
+    if (!spots) { this.spots.replaceChildren(); return this.above(this.svg.classList.contains('revealed')); }
+    this.above(true);
+    for (const { x, y, kind } of spots) { const dot = node('circle', { cx: x, cy: y, class: kind || 'fits' }, this.spots); if (!kind) dot.addEventListener('click', () => this.onPick({ x, y })); }
   }
 
   // ---- the view ------------------------------------------------------------------------------------------------------
   screen([x, y]) { const v = this.view; return [v.tx + x * v.s, v.ty - y * v.s]; }
   metres(px, py) { const v = this.view, r = this.svg.getBoundingClientRect(); return [(px - r.left - v.tx) / v.s, (v.ty - (py - r.top)) / v.s]; }
-  fit() {
+  above(all) { if (this.yard?.photo && this.wide !== all) { this.wide = all; this.fit(1100); } }
+  // Where to stand: close enough to see the hole, or above the whole ground (wide). ms: fly there instead of jumping.
+  fit(ms = 0) {
     if (!this.yard) return;
-    const W = this.svg.clientWidth || 800, H = this.svg.clientHeight || 600, s = Math.min(Math.max(W / 25, W < 480 ? 20 : 27), 44);
-    const seeX = W / s, seeY = H / s, b = this.job ? this.box(this.job) : { x0: 0, x1: 8, y0: 0, y1: 17 };
+    const { photo: p, view, wide, w, d } = this.yard, W = this.svg.clientWidth || 800, H = this.svg.clientHeight || 600, all = p && this.wide;
+    const s = all ? Math.max(W / p.w, H / p.d, Math.min(W / (w + 12), H / (d + 12))) : p ? Math.min(Math.max(W / 46, 10, H / p.d), 24) : Math.min(Math.max(W / 25, W < 480 ? 20 : 27), 44);
+    const seeX = W / s, seeY = H / s, b = this.job ? this.box(this.job) : { x0: 0, x1: 8, y0: 0, y1: 17 }, home = all ? wide : view;
     const start = (lo, hi, see, home, a, z) => { let v = home; if (hi + 2.4 > v + see) v = hi + 2.4 - see; if (lo - 2.4 < v) v = lo - 2.4; return Math.min(Math.max(v, a), Math.max(z - see, a)); };
-    const x = start(b.x0, b.x1, seeX, -1.5, -3, this.yard.w + 3), y = start(b.y0, b.y1, seeY, -4, -7, this.yard.d + 1.5);
-    this.view = { s, tx: -x * s, ty: H + y * s };
-    this.world.setAttribute('transform', `matrix(${s} 0 0 ${-s} ${this.view.tx} ${this.view.ty})`);
-    if (this.job) { this.notes.replaceChildren(); this.#note(this.job, this.extra.label, this.extra.move, this.extra.moveLabel); }
+    const x = p ? start(b.x0, b.x1, seeX, home[0] - seeX / 2, p.x, p.x + p.w) : start(b.x0, b.x1, seeX, -1.5, -3, w + 3);
+    const y = p ? start(b.y0, b.y1, seeY, home[1] - seeY / 2, p.y, p.y + p.d) : start(b.y0, b.y1, seeY, -4, -7, d + 1.5);
+    this.#fly({ s, x: x + seeX / 2, y: y + seeY / 2 }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms);
+  }
+  #fly(to, ms) {
+    cancelAnimationFrame(this.flight);
+    const from = this.eye, t0 = performance.now(), look = eye => {
+      const { s, x, y } = this.eye = eye, W = this.svg.clientWidth || 800, H = this.svg.clientHeight || 600;
+      this.view = { s, tx: W / 2 - x * s, ty: H / 2 + y * s };
+      this.world.setAttribute('transform', `matrix(${s} 0 0 ${-s} ${this.view.tx} ${this.view.ty})`);
+      this.svg.style.setProperty('--px', 1 / s);                                // one pixel in metres, for lines that keep their width
+      if (this.job) { this.notes.replaceChildren(); this.#note(this.job, this.extra.label, this.extra.move, this.extra.moveLabel); }
+    };
+    if (!ms || !from) return look(to);
+    const step = now => {
+      const t = Math.min(1, (now - t0) / ms), e = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, mix = k => from[k] + (to[k] - from[k]) * e;
+      look({ s: from.s * (to.s / from.s) ** e, x: mix('x'), y: mix('y') });
+      if (t < 1) this.flight = requestAnimationFrame(step);
+    };
+    step(t0);
   }
 
   #dragging() {

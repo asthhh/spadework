@@ -15,11 +15,6 @@ import { ChatFollow } from "./chat-follow.js";
  */
 export class AssistantMount {
   /**
-   * The first chat message once the visitor has a key: what the assistant can do here.
-   */
-  static GREETING = "Tell me what you want to dig, how deep, with what and when. I will have it drawn above and ask every owner. I can also ask an owner why it said no, and what would change its mind.";
-
-  /**
    * The confirmation dialog's words for each irreversible action. Name each button after
    * what it does, so that "Cancel" never has two meanings.
    */
@@ -70,20 +65,18 @@ export class AssistantMount {
       const needsKey = AssistantMount.needsKey(booted.engine);
       // The page hands a sentence over here when its own reader does not understand it.
       window.spadeworkAssistant = { get ready() { return !AssistantMount.needsKey(booted.engine); }, say: AssistantMount.say };
-      status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : booted.engine.publisherFundedLLM
-          ? `This site lends you a small model, ${AssistantMount.LENT_MODEL}, for a few questions a day. For longer talks, add your own AI key in AI model settings below.`
-          : "Assistant connected to this page.";
+      AssistantMount.status = needsKey ? "needKey" : booted.engine.publisherFundedLLM ? "lent" : "linked";
       AssistantMount.nameLentModel();
       AssistantMount.lastWord();
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
+      AssistantMount.speak();
+      document.addEventListener("spadework:words", AssistantMount.speak);
+      booted.trace.addEventListener("event", AssistantMount.voices);
+      // The runtime's list of website actions belongs with the other working parts, not above the talk.
+      document.querySelector(".at-work").append(document.querySelector("#agent-app .ns-action-status"));
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = Page.tools.words.noAgents;
       console.error("Assistant startup failed", error);
       return null;
     }
@@ -115,19 +108,35 @@ export class AssistantMount {
   static lastWord() {
     const line = document.createElement("p");
     line.id = "lock-line";
-    document.querySelector(".ns-inputbar").before(line);
+    document.querySelector(".ns-inputbar").prepend(line);
     Page.tools.draw();
   }
 
   /**
    * The settings panel shows the network file's model even while the lent one answers. Say
-   * which one it is, each time the runtime draws that line.
+   * which one it is, each time the runtime draws that line, and keep the button's language.
    */
   static nameLentModel() {
     const fix = () => {
       const line = document.querySelector("#ns-in-use");
       if (line && line.textContent.endsWith("paid for by this site, no key needed")) {
         line.textContent = `In use: ${AssistantMount.LENT_MODEL}, lent by this site, no key needed`;
+      }
+      // The runtime writes its own English on the button and in the field after every turn.
+      const words = Page.tools.words;
+      const send = document.querySelector("#ns-send");
+      const field = document.querySelector("#ns-input");
+      if (send.textContent === "Send" && words.send !== "Send") {
+        send.textContent = words.send;
+      }
+      if (field.placeholder === "Type a request…") {
+        field.placeholder = words.typeHere;
+      }
+      // Its status line names tools, such as "Website Check Shape". Say it in plain words.
+      const doing = document.querySelector("#agent-app .ns-turn-status-text");
+      const plain = words.steps[AssistantMount.step] || words.steps.other;
+      if (doing && doing.textContent !== plain) {
+        doing.textContent = plain;
       }
     };
     fix();
@@ -161,13 +170,41 @@ export class AssistantMount {
   }
 
   /**
-   * Replace the runtime's general first chat message with GREETING. "New chat" keeps the
-   * first message, so the greeting stays for the whole visit.
+   * Say the runtime's own lines in the visitor's language: the first chat message, the field
+   * and the line about the model. The page calls this again when its language changes.
    */
-  static greet() {
+  static speak() {
+    const words = Page.tools.words;
+    document.querySelector("#assistant-status").textContent = AssistantMount.status === "lent" ? words.lent(AssistantMount.LENT_MODEL) : words[AssistantMount.status];
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
-    if (first) {
-      first.textContent = AssistantMount.GREETING;
+    if (first && AssistantMount.status !== "needKey") {
+      first.textContent = words.greet;
+    }
+    document.querySelector("#ns-input").placeholder = words.typeHere;
+    const send = document.querySelector("#ns-send");
+    if (!send.classList.contains("ns-send-steering")) {
+      send.textContent = words.send;
+    }
+  }
+
+  /**
+   * Show at each owner's padlock that its own agent was called, and then what it said. Keep
+   * the newest step too, for the status line in the chat.
+   *
+   * :param event: One event of the runtime's trace. A partner call is a "remote_call" span.
+   */
+  static voices(event) {
+    const step = event.detail;
+    if (step.kind === "tool" && step.phase === "start") {
+      const name = String(step.tool).replace(/^website_/, "");
+      AssistantMount.step = name.endsWith("_desk") ? "desk" : name;
+    } else if (step.kind === "run" && step.phase === "start") {
+      AssistantMount.step = "other";
+    }
+    if (step.kind === "remote_call" && step.phase === "start") {
+      Page.voice(step.network, "");
+    } else if (step.kind === "remote_call" && step.phase === "end") {
+      Page.voice(step.network, step.status === "error" ? "" : step.responsePreview);
     }
   }
 

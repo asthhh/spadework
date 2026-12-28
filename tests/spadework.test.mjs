@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { askProblem, b64, fingerprint, holesOf, newKeys, readAnswer, sign, unb64 } from '../contract/dig.js';
 import { asks, heard } from '../js/heard.js';
-import { complete, KINDS, misfit, newId, place, toAsk } from '../js/job.js';
+import { complete, gapTo, inside, KINDS, misfit, newId, place, toAsk } from '../js/job.js';
 import { Log } from '../js/log.js';
-import { shallower, shared, spares } from '../js/moves.js';
+import { heading, shallower, shared, spares } from '../js/moves.js';
 import { parse } from '../js/parse.js';
 import { pack, readPermit, unpack } from '../js/pass.js';
 import { decide } from '../js/permit.js';
+import { pick as choose, survey } from '../js/survey.js';
 import { WORDS } from '../js/words.js';
 import { readLines } from '../owners/kit/lines.js';
 import { dice, PLOT } from '../town/make.mjs';
@@ -193,8 +194,47 @@ test('plain descriptions in three languages, and no guessing', () => {
 });
 test('an owner\'s table is read as QGIS writes it, and bad rows are named', () => {
   const { lines, problems } = readLines('wkt,depth_cm,note\r\n"LINESTRING (76.9 43.2, 76.91 43.2)",80,"a ""main"" pipe"\r\n"MULTILINESTRING ((1 2,3 4),(5 6,7 8))",60,\r\nPOINT(1 2),60,\r\n"LINESTRING(1 2,3 4)",,\r\n');
-  assert.equal(lines.length, 3); assert.equal(lines[0].note, 'a "main" pipe'); assert.deepEqual(problems.map(p => p.slice(0, 5)), ['Row 4', 'Row 5']);
+  assert.equal(lines.length, 4); assert.equal(lines[0].note, 'a "main" pipe'); assert.deepEqual(problems.map(p => p.slice(0, 5)), ['Row 4']);
+  assert.deepEqual(readLines('wkt,depth_cm\n"LINESTRING(1 2,3 4)",-5\n"LINESTRING(1 2,3 4)",deep').problems.length, 2);
   assert.throws(() => readLines('a,b\n1,2'));
+});
+test('a line whose depth nobody knows counts for every hole', async () => {
+  const yard = garden(12), job = { ...fence(yard), depth_cm: 5 }, gas = office('gas'); assert.equal((await gas.ask(toAsk(job, yard))).answer, 'clear', '5 cm deep, 60 cm above the pipe');
+  gas.lines = gas.lines.map(l => ({ ...l, depth_cm: 0 })); assert.equal((await gas.ask(toAsk({ ...job, id: newId() }, yard))).answer, 'move'); assert.equal((await gas.ask(toAsk({ ...job, id: newId() }, yard))).max_depth_cm, undefined);
+});
+
+// ---- the real schoolyard: lyon/README.md ---------------------------------------------------------------------------
+const lyon = () => {
+  const town = json('lyon/owners.json'), desks = town.owners.filter(o => o.site).map(o => office(o.id)), ids = town.owners.map(o => o.id);
+  return { yard: json('lyon/yard.json'), town, ids, ask: async ask => { const said = await Promise.all(desks.map(d => d.ask(ask))), got = (await Promise.all(said.map(a => readAnswer(a.token, town)))).map(r => r.answer); return { said, got, shape: await fingerprint(ask), lock: job => decide({ job: job.id, shape: said[0].shape, to: job.to }, ids, got, TODAY) }; } };
+};
+const tree = yard => ({ ...place(complete(parse(WORDS.en.real.sample, NOW).job), yard, ''), id: newId() });
+test('the real yard: the fibre says no, 2.5 m to the west all four desks say yes, and the spade stays locked all the same', async () => {
+  const { yard, ask } = lyon(), job = tree(yard), moves = spares(job, yard), first = await ask(toAsk(job, yard, moves));
+  assert.deepEqual(first.said.map(a => a.answer), ['clear', 'clear', 'clear', 'move']); assert.equal(first.said[3].max_depth_cm, undefined, 'the open maps give no depth');
+  const [best] = shared(moves, first.got); assert.deepEqual(best, [-2.5, 0]); assert.deepEqual(heading(job, best, yard), ['w']);
+  const moved = { ...job, x: job.x + best[0] }, second = await ask(toAsk(moved, yard)), v = second.lock(moved);
+  assert.deepEqual(second.said.map(a => a.answer), ['clear', 'clear', 'clear', 'clear']);
+  assert.equal(v.open, false); assert.deepEqual(v.rows.filter(r => !r.open).map(r => [r.owner, r.why]), [['lyonwater', 'silent']]);
+});
+test('nobody can answer for an owner without a desk, whatever key they use', async () => {
+  const { town, yard, ask } = lyon(), water = town.owners.find(o => o.id === 'lyonwater'), job = tree(yard); assert.equal(water.site, undefined); assert.deepEqual(water.keys, []);
+  const { said } = await ask(toAsk(job, yard)); for (const id of ['lyongas', 'lyonfibre', 'gas']) assert.equal((await readAnswer(await sign({ ...said[0], token: undefined, owner: 'lyonwater' }, json(`owners/${id}/practice-key.json`)), town)).answer, undefined, id);
+  const stranger = await newKeys('lyonwater-1'); assert.equal((await readAnswer(await sign({ ...said[0], token: undefined, owner: 'lyonwater' }, stranger.private), town)).why, 'unlisted');
+});
+test('a real ground has corners and many buildings, and the job stays between them', () => {
+  const { yard } = lyon(), job = tree(yard), at = (x, y) => misfit({ ...job, x, y }, yard);
+  assert.equal(misfit(job, yard), ''); assert.equal(at(100, 30), 'house'); assert.equal(at(1, 1), 'outside', 'inside the box around the ground, but not on it'); assert.equal(at(148, 35), 'house');
+  assert.equal(inside([1, 1], [[0, 0], [2, 0], [2, 2], [0, 2]]), true); assert.equal(inside([3, 1], [[0, 0], [2, 0], [2, 2], [0, 2]]), false); assert.equal(gapTo([3, 1], [[0, 0], [2, 0], [2, 2], [0, 2]]), 1);
+});
+test('trying the whole yard gives the same answers as asking about one spot at a time', async () => {
+  const { yard, town } = lyon(), job = tree(yard), open = town.owners.filter(o => o.site), fresh = () => open.map(o => office(o.id)), many = fresh();
+  const all = await survey(job, yard, { desks: open.map(o => o.id), ask: ask => Promise.all(many.map(async d => ({ answer: await d.ask(ask) }))) }, () => {});
+  assert.ok(all.length > 800); assert.ok(all.every(s => !misfit({ ...job, x: s.x, y: s.y }, yard)));
+  let strict = 0; const one = fresh();
+  for (const s of all.filter((_, i) => i % 7 === 0)) { const said = await Promise.all(one.map(d => d.ask(toAsk({ ...job, id: newId(), x: s.x, y: s.y }, yard)))), no = open.filter((_, i) => said[i].answer !== 'clear').map(o => o.id); if (no.length !== s.no.length) strict++; assert.ok(no.every(id => s.no.includes(id)), 'a spare place is never called fine when the spot itself is not'); }
+  assert.ok(strict <= 2, 'and it is refused without need only within 2 cm of the rule');
+  const best = choose(all, job, yard); assert.ok(best.length >= 5); assert.ok(best.every(s => all.find(a => a.x === s.x && a.y === s.y).no.length === 0));
 });
 test('the examples in the contract still hold', async () => {
   for (const e of json('contract/examples.json')) {

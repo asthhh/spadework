@@ -17,8 +17,8 @@ export function sideView(box, { first, now, lines, hits, words, caption }) {
   const tags = [];
   for (const l of seen) for (const [r0, r1] of l.runs) {
     const x0 = X(Math.max(r0, t0)), x1 = X(Math.min(r1, t1)), y = Y(l.depth_cm);
-    node('path', { d: `M${x0} ${y}H${Math.max(x1, x0 + .1)}`, class: `cut-edge` }, svg); node('path', { d: `M${x0} ${y}H${Math.max(x1, x0 + .1)}`, class: `cut-pipe ${l.owner}` }, svg);
-    tags.push({ x: (x0 + x1) / 2, y, text: words.at(words.Line[l.owner], l.depth_cm) });
+    node('path', { d: `M${x0} ${y}H${Math.max(x1, x0 + .1)}`, class: `cut-edge` }, svg); node('path', { d: `M${x0} ${y}H${Math.max(x1, x0 + .1)}`, class: `cut-pipe ${l.kind}` }, svg);
+    tags.push({ x: (x0 + x1) / 2, y, text: words.at(words.Line[l.kind], l.depth_cm) });
   }
   for (const t of tags) { const n = node('text', { x: 0, y: t.y - 13, class: 'cut-tag' }, svg, t.text), w = n.getBBox().width; n.setAttribute('x', Math.min(Math.max(t.x - w / 2, 4), W - w - 4)); }
   node('text', { x: 4, y: 14, class: 'cut-note' }, svg, `${words.side}. ${words.deep(first.depth_cm)}.`);

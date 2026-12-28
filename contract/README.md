@@ -15,6 +15,8 @@ Who must be asked, and whose signature counts. The town (or a 811 centre, or a m
 
 `area` is the box, longitude and latitude, where this owner has anything at all. That is the only thing an owner has to make public.
 
+An owner without `site` and with empty `keys` is known, but has no desk yet. It stays on the list all the same. It cannot say yes, and nobody can say it in its name, so nothing unlocks where it is needed ([lyon/owners.json](../lyon/owners.json) has one). `kind` is optional: `gas`, `water`, `power`, `heat` or `fibre`, for the sign on the padlock.
+
 ## 2. The question: `dig-ask/1`
 
 ```json

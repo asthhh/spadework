@@ -5,11 +5,12 @@ import { Page } from './js/page.js';
 import { readAnswer } from './contract/dig.js';
 import { SHARED } from './js/shared-actions.js';
 
-const NOTES = ['gas_answer', 'water_answer', 'power_answer', 'fibre_answer'];
+const NOTES = ['gas', 'water', 'power', 'fibre', 'lyongas', 'lyonpower', 'lyonheat', 'lyonfibre'].map(id => `${id}_answer`);
 const none = { type: 'object', properties: {}, additionalProperties: false };
 // Signed answers that owners' own agents sent back arrive as private data. File them before anyone looks at the lock.
+// Notes from the other place stay out: the practice street and the real yard have different owners.
 async function filed(slyData = {}) {
-  const tokens = Object.fromEntries(NOTES.filter(k => typeof slyData[k] === 'string').map(k => [k.replace('_answer', ''), slyData[k]]));
+  const tokens = Object.fromEntries(NOTES.map(k => [k.replace('_answer', ''), slyData[k]]).filter(([id, note]) => typeof note === 'string' && Page.tools.owners.ids.includes(id)));
   if (Object.keys(tokens).length) await Page.takeIn(tokens, token => readAnswer(token, Page.tools.owners.list));
 }
 // A small model slips into the language of what it has just read. So every result names the language of the visitor's last message.
@@ -42,8 +43,11 @@ const ACTIONS = [
     execute: async () => withQuestion(await Page.ask()) },
   { name: 'move_job', effect: 'write', slyData: { reads: [], writes: ['dig_ask'] },
     description: 'Take a way out from ways_out: move the job to a place that all owners accept, or stay and dig no deeper than they accept. Only after the visitor agreed to it. The owners must then be asked again about the new holes.',
-    inputSchema: { type: 'object', additionalProperties: false, properties: { place: { type: 'integer', minimum: 0, maximum: 63, description: 'The place\'s number in ways_out.' }, shallower: { type: 'boolean', description: 'true: stay here and take the depth from ways_out. Then give no place.' } } },
+    inputSchema: { type: 'object', additionalProperties: false, properties: { place: { type: 'integer', minimum: 0, maximum: 120, description: 'The place\'s number in ways_out, or from 100 on in the result of search_yard.' }, shallower: { type: 'boolean', description: 'true: stay here and take the depth from ways_out. Then give no place.' } } },
     execute: async ({ place, shallower }) => withQuestion(shallower ? await Page.goShallow() : place === undefined ? { ok: false, reason: 'Give the number of a place in ways_out, or shallower: true.' } : await Page.goTo(place)) },
+  { name: 'search_yard', effect: 'read', inputSchema: none, slyData: { reads: [], writes: ['dig_ask'] },
+    description: 'Only in the real schoolyard: try a spot every two metres of the whole ground with every desk, and get the best places with numbers from 100 on. For wishes that ways_out cannot meet, such as far from the buildings, or in another part of the yard. Moves nothing.',
+    execute: async () => withQuestion(await Page.search()) },
   { name: 'start_digging', effect: 'irreversible',
     description: 'Record that the visitor starts digging now, because they said so. The page reads their words and refuses a question, such as "Can I start?", which you answer from read_yard. It also refuses while any owner has not said yes to this exact hole. Call read_yard first in the same turn for the version.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['words', 'expectedVersion'], properties: { words: { type: 'string', maxLength: 500, description: 'What the visitor said, word for word.' }, expectedVersion: { type: 'integer', minimum: 0 } } },

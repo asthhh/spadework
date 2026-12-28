@@ -1,0 +1,117 @@
+{
+ "v": "dig-owners/1",
+ "town": "A schoolyard in greater Lyon",
+ "note": "A real place with stand-ins. Four desks answer from the open maps of the gas, power, heating and fibre networks, not for the companies. The water network publishes no map and has no desk, so nothing here is ever allowed.",
+ "owners": [
+  {
+   "id": "lyongas",
+   "kind": "gas",
+   "name": {
+    "en": "Gas network",
+    "ru": "Газовая сеть",
+    "kk": "Газ желісі"
+   },
+   "site": "./owners/lyongas/",
+   "network": "lyongas_desk",
+   "area": [
+    [4.9030756, 45.76418],
+    [4.9054323, 45.7651604]
+   ],
+   "keys": [
+    {
+     "kid": "lyongas-stand-in-1",
+     "kty": "EC",
+     "crv": "P-256",
+     "x": "YU1_alAhkPZjdXTldgvrMQGEwpxL2iPeIkcqgBdCCMk",
+     "y": "T9TD6B-uoYPePf7jEU77aTExBZ-TYJYLgQJ_QuwLfT0"
+    }
+   ]
+  },
+  {
+   "id": "lyonpower",
+   "kind": "power",
+   "name": {
+    "en": "Power network",
+    "ru": "Электросеть",
+    "kk": "Электр желісі"
+   },
+   "site": "./owners/lyonpower/",
+   "network": "lyonpower_desk",
+   "area": [
+    [4.9030756, 45.76418],
+    [4.9054323, 45.7651604]
+   ],
+   "keys": [
+    {
+     "kid": "lyonpower-stand-in-1",
+     "kty": "EC",
+     "crv": "P-256",
+     "x": "qHExIyE_KXvR6c_z5IISXpZq1oFLC7MwlgaDREWqCcg",
+     "y": "9PK9b4U7d7LcXY4pTj3nqY93GYNEQqrZyCj4rzlRotE"
+    }
+   ]
+  },
+  {
+   "id": "lyonheat",
+   "kind": "heat",
+   "name": {
+    "en": "Heating network",
+    "ru": "Теплосеть",
+    "kk": "Жылу желісі"
+   },
+   "site": "./owners/lyonheat/",
+   "network": "lyonheat_desk",
+   "area": [
+    [4.9030756, 45.76418],
+    [4.9054323, 45.7651604]
+   ],
+   "keys": [
+    {
+     "kid": "lyonheat-stand-in-1",
+     "kty": "EC",
+     "crv": "P-256",
+     "x": "YA8R6ezM32qLFCa1mlavefkB-6-6RZXGr5bgiibo3w4",
+     "y": "FHo0iFf43xCwlbyAwvCHzE0hpHhiylvEYNCtIvcZLMw"
+    }
+   ]
+  },
+  {
+   "id": "lyonfibre",
+   "kind": "fibre",
+   "name": {
+    "en": "Fibre network",
+    "ru": "Оптическая сеть",
+    "kk": "Оптика желісі"
+   },
+   "site": "./owners/lyonfibre/",
+   "network": "lyonfibre_desk",
+   "area": [
+    [4.9030756, 45.76418],
+    [4.9054323, 45.7651604]
+   ],
+   "keys": [
+    {
+     "kid": "lyonfibre-stand-in-1",
+     "kty": "EC",
+     "crv": "P-256",
+     "x": "RXChYEbIrdKN32-Zuagmg4oij52ljITwZE6jhacPPRM",
+     "y": "uQ3js1Jvacqdx9ikIQpji23mgmAOV-LuJIWaCpVbBNw"
+    }
+   ]
+  },
+  {
+   "id": "lyonwater",
+   "kind": "water",
+   "name": {
+    "en": "Water network",
+    "ru": "Водопровод",
+    "kk": "Су құбыры"
+   },
+   "area": [
+    [4.9030756, 45.76418],
+    [4.9054323, 45.7651604]
+   ],
+   "keys": []
+  }
+ ]
+}

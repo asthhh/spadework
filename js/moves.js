@@ -26,7 +26,9 @@ export function shallower(answers) {
 }
 
 // Which way a move goes, for a person standing in the garden: towards the house, the street, the back, left or right.
+// On a real ground the photo has north at the top, so there the answer is a point of the compass.
 export function heading(job, [dx, dy], yard) {
+  if (yard.outline) return [['e', 'ne', 'n', 'nw', 'w', 'sw', 's', 'se'][(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8]];
   const h = yard.house, to = [Math.min(Math.max(job.x, h.x), h.x + h.w) - job.x, Math.min(Math.max(job.y, h.y), h.y + h.d) - job.y];
   const turn = (a, b) => (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b) || 1);
   if (Math.hypot(...to) > .5 && turn(to, [dx, dy]) > .9) return ['house'];

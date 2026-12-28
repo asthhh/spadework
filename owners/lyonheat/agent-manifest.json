@@ -1,0 +1,78 @@
+{
+  "brand": "Heating network, Lyon",
+  "networks": [
+    {
+      "name": "lyonheat_desk",
+      "front_man": "lyonheat_desk",
+      "hocon": "./lyonheat_desk.network.json",
+      "description": "A stand-in for the heating network of greater Lyon. It checks one exact hole against the open map that the network publishes and signs its answer. It is not the company.",
+      "tags": [
+        "agentified-website",
+        "buried-lines"
+      ],
+      "sample_queries": [
+        "Is this hole in your way?",
+        "Why do you say no, and what would get a yes?",
+        "How much room do you want around your lines when I dig by hand?",
+        "Where exactly is your line?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Answers questions from other sites. Calls none."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "lyonheat_desk",
+    "front_man": "lyonheat_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2a1b12"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "lyonheat_desk",
+        "front_man": "lyonheat_desk",
+        "aliases": [
+          "lyonheat_desk"
+        ],
+        "url": "lyonheat_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_shape",
+      "what_if",
+      "latest_answer",
+      "our_rules"
+    ]
+  }
+}

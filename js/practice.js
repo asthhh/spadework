@@ -25,7 +25,8 @@ async function here(owner, site) {
     return [...newest.values()].filter(a => questions[a.job]).map(a => ({ ...a, ask: questions[a.job] }));
   } };
 }
-// Every owner's lines near one yard, in the yard's metres. For the reveal, which only a practice town has.
+// Every owner's lines near one yard, in the yard's metres. For the reveal: a practice town may show everything, and in the
+// real yard the lines come from maps that are open anyway. A real owner's desk never hands out its lines.
 export async function linesUnder(sites, yard, job) {
   const { flat } = around(yard.origin), all = await Promise.all(Object.entries(sites).map(async ([owner, site]) => (await officeOf(site, job)).lines.map(l => ({ owner, depth_cm: l.depth_cm, path: l.path.map(flat) }))));
   return all.flat().filter(l => l.path.some(([x, y]) => x > -12 && x < yard.w + 12 && y > -9 && y < yard.d + 6) || l.path[0][0] * l.path.at(-1)[0] < 0);

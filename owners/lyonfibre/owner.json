@@ -1,0 +1,22 @@
+{
+ "id": "lyonfibre",
+ "kind": "fibre",
+ "name": {
+  "en": "Fibre network",
+  "ru": "Оптическая сеть",
+  "kk": "Оптика желісі"
+ },
+ "stand_in": true,
+ "plan": "../../lyon/yard.json",
+ "yard": "../../?at=lyon",
+ "rules": {
+  "hand_m": 0.5,
+  "machine_m": 1.5,
+  "map_error_m": 1.5,
+  "over_cm": 30,
+  "person_m": 3,
+  "days": 14,
+  "per_day": 400,
+  "tell_depth": false
+ }
+}

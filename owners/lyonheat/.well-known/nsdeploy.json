@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lyonheat_desk",
+      "front_man": "lyonheat_desk",
+      "aliases": [
+        "lyonheat_desk"
+      ],
+      "url": "lyonheat_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

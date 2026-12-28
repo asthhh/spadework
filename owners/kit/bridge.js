@@ -7,6 +7,11 @@ const MEANS = {
   visit: 'A person from our company has to come and mark the ground first.',
   withdrawn: 'We took our yes back. Nobody may dig here on our word.',
 };
+// A stand-in answers from a map that a network publishes, where the network itself has no desk yet (lyon/README.md).
+const STAND_IN = {
+  ...MEANS, clear: 'Nothing on the open map is in the way of this exact hole.', move: 'A line on the open map is too close to this hole.',
+  note: 'A stand-in said this from an open map. It is not the company, and nobody may dig on its word.',
+};
 
 // local: the owner's own page, where its agent uses the same four checks.
 export function share(actions, id, folder, local = false) {
@@ -21,11 +26,11 @@ export function share(actions, id, folder, local = false) {
   })().catch(e => { office = null; throw e; });
   const note = `${id}_answer`, shared = { effect: 'read', ...(local ? {} : { availability: 'bridge', callerOrigins: ['*'] }) };
   // One plain sentence first. A small model passes it on better than it reads the fields under it.
-  const short = (said, fine, all) => [MEANS[said.answer], said.answer === 'move' && [said.max_depth_cm && `The same hole no deeper than ${said.max_depth_cm} cm would get a yes.`, all && `So would ${fine} of the ${all} nearby places the other site proposed.`]].flat().filter(Boolean).join(' ');
+  const short = (said, fine, all, means) => [means[said.answer], said.answer === 'move' && [said.max_depth_cm && `The same hole no deeper than ${said.max_depth_cm} cm would get a yes.`, all && `${said.max_depth_cm ? 'So would' : 'A yes is possible at'} ${fine} of the ${all} nearby places the other site proposed.`], means.note].flat().filter(Boolean).join(' ');
   const plain = (said, owner) => {
     if (said.refused) return { ok: false, refused: said.refused, say: said.say };
     const fine = [...(said.ok || '')].filter(c => c === '1').length, all = (said.ok || '').length;
-    return { ok: true, in_short: short(said, fine, all), owner: owner.name.en, answer: said.answer, until: said.until, ...(said.answer === 'move' ? { nearby_places_that_are_fine: `${fine} of ${all}`, fine_here_if_no_deeper_than_cm: said.max_depth_cm ?? null } : {}) };
+    return { ok: true, in_short: short(said, fine, all, owner.stand_in ? STAND_IN : MEANS), owner: owner.name.en, answer: said.answer, until: said.until, ...(said.answer === 'move' ? { nearby_places_that_are_fine: `${fine} of ${all}`, fine_here_if_no_deeper_than_cm: said.max_depth_cm ?? null } : {}) };
   };
 
   const lost = { ok: false, refused: 'question', say: 'No hole came with this request. The asking site must send it as dig_ask.' };

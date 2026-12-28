@@ -29,14 +29,15 @@
   </section>
 
   <section class="yard" id="yard" tabindex="-1">
-    <div class="yard-top"><label><span data-w="yardOf"></span> <select id="which"></select></label><p data-w="practice"></p></div>
-    <svg id="garden" role="group">
+    <div class="yard-top"><div class="places" role="group"></div><label><span data-w="yardOf"></span> <select id="which"></select></label><p id="place-note"></p></div>
+    <div class="view"><svg id="garden" role="group">
       <defs>
         <marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
         <pattern id="crumbs" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><rect width="2.6" height="2.6" class="crumb-0"/><circle cx=".5" cy=".6" r=".07" class="crumb-1"/><circle cx="1.7" cy=".3" r=".05" class="crumb-2"/><circle cx="2.2" cy="1.5" r=".1" class="crumb-1"/><circle cx="1.1" cy="1.8" r=".06" class="crumb-2"/><circle cx=".3" cy="2.2" r=".05" class="crumb-1"/></pattern>
       </defs>
-    </svg>
+    </svg><details id="sources" hidden><summary></summary><p></p></details></div>
     <figure id="side" hidden><figcaption></figcaption><svg role="img"></svg></figure>
+    <div class="tries" id="room" hidden><h2 data-w="real.roomTitle"></h2><p id="room-note" role="status"></p><div class="try-buttons"></div></div>
     <div class="tries" id="tries" hidden><h2 data-w="tryIt"></h2><p id="try-note" role="status"></p><div class="try-buttons"></div></div>
   </section>
 
@@ -45,6 +46,17 @@
       <div class="spade" aria-hidden="true"><i class="grip"></i><i class="shaft"></i><i class="blade"></i></div>
       <div class="lock-head"><h2 id="state"></h2><p id="state-note"></p></div>
       <ol id="owners"></ol>
+    </div>
+  </section>
+
+  <section class="talk-side" id="talk" aria-labelledby="talk-title">
+    <h2 id="talk-title" data-w="talkTitle"></h2>
+    <div class="sayings" id="sayings"></div>
+    <div id="agent-app">
+      <div data-ns-slot="chat"></div>
+      <p id="assistant-status" role="status"></p>
+      <details class="at-work"><summary data-w="atWork"></summary><div data-ns-slot="header"></div><div data-ns-slot="agents"></div></details>
+      <div data-ns-slot="settings"></div>
     </div>
   </section>
 </main>
@@ -64,14 +76,13 @@
     <ol class="paper log" id="log"></ol>
   </section>
   <p class="line power"><span data-w="pipes.power"></span></p>
-  <section class="layer clay" id="talk">
-    <div class="words"><h2 data-w="talkTitle"></h2><p data-w="talkText"></p><p data-w="sayingsNote"></p><div class="sayings" id="sayings"></div></div>
-    <div class="paper talk"><p id="assistant-status" role="status"></p>
-      <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div></div>
+  <section class="layer clay" id="who">
+    <div class="words"><h2 data-w="whoTitle"></h2><p data-w="talkText"></p><p data-w="whoText"></p></div>
+    <div class="paper who" id="who-is-who"></div>
   </section>
   <p class="line gas"><span data-w="pipes.gas"></span></p>
   <section class="layer deep" id="owners-kit">
-    <div class="words"><h2 data-w="ownTitle"></h2><p data-w="ownText"></p></div>
+    <div class="words"><h2 data-w="ownTitle"></h2><p id="own-text"></p></div>
     <ul class="desks" id="desks"></ul>
   </section>
   <p class="line water"><span data-w="pipes.water"></span></p>

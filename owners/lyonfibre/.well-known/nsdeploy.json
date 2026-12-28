@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lyonfibre_desk",
+      "front_man": "lyonfibre_desk",
+      "aliases": [
+        "lyonfibre_desk"
+      ],
+      "url": "lyonfibre_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

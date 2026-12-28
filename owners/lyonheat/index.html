@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heating network, Lyon: the desk</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/page.css">
+<link rel="stylesheet" href="../kit/desk.css">
+</head>
+<body class="office heat">
+<main id="desk"></main>
+<script type="module">
+import { openDesk } from '../kit/desk.js';
+openDesk(document.querySelector('#desk'), new URL('./', location.href));
+</script>
+</body>
+</html>
