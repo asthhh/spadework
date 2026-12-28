@@ -98,7 +98,11 @@ for (const [what, type] of [['points', 'pub_pcrs.affleurantpointpcrs'], ['plates
   const set = await get(`${CITY}?${new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', typename: `metropole-de-lyon:${type}`, outputFormat: 'application/json', SRSNAME: 'EPSG:4326', count: 5000, bbox: `${y0},${x0},${y1},${x1},urn:ogc:def:crs:EPSG::4326` })}`);
   covers[what] = set.features.map(q => { const g = q.geometry, pts = g.type === 'Point' ? [g.coordinates] : g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0], c = pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]); return { at: flat(c).map(cm), net: q.properties.idnaturereseau, kind: q.properties.idnatureaffleurant || q.properties.reference, seen: q.properties.dateleve }; });
 }
-const frame = wider(box, 22), { flat } = around(ground.origin), [w, h] = [0, 1].map(i => flat(frame.slice(2))[i] - flat(frame.slice(0, 2))[i]), px = .05, W = Math.round(w / px), H = Math.round(h / px);
-writeFileSync(`${out}/yard.jpg`, await get(`${PHOTO}?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: 'ortho_latest', STYLES: '', CRS: 'EPSG:4326', BBOX: `${frame[1]},${frame[0]},${frame[3]},${frame[2]}`, WIDTH: W, HEIGHT: H, FORMAT: 'image/jpeg' })}`, 'bytes'));
-writeFileSync(`${out}/yard.json`, JSON.stringify({ ...ground, made, covers, photo: { px: [W, H], from: flat(frame.slice(0, 2)), to: flat(frame.slice(2)) } }));
-console.log('photo', W, H);
+const photoOf = async (file, frame, px) => {
+  const { flat } = around(ground.origin), from = flat(frame.slice(0, 2)), to = flat(frame.slice(2)), W = Math.round((to[0] - from[0]) / px), H = Math.round((to[1] - from[1]) / px);
+  writeFileSync(`${out}/${file}`, await get(`${PHOTO}?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: 'ortho_latest', STYLES: '', CRS: 'EPSG:4326', BBOX: `${frame[1]},${frame[0]},${frame[3]},${frame[2]}`, WIDTH: W, HEIGHT: H, FORMAT: 'image/jpeg' })}`, 'bytes'));
+  console.log(file, W, H); return { px: [W, H], from, to };
+};
+// The ground at 5 cm to a pixel, and the streets around it at 20 cm, for a tall screen that shows the whole of it.
+const { back } = around(ground.origin), photo = await photoOf('yard.jpg', wider(box, 22), .05), streets = await photoOf('around.jpg', [...back([-74, -92]), ...back([230, 172])], .2);
+writeFileSync(`${out}/yard.json`, JSON.stringify({ ...ground, made, covers, photo, around: streets }));
