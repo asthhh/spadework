@@ -19,6 +19,7 @@ import { dayText, LANGS, WORDS } from './words.js';
 import { linesUnder } from './practice.js';
 import { near } from './near.js';
 import { Tries } from './tries.js';
+import { hang } from './wall.js';
 
 const $ = s => document.querySelector(s), base = new URL('../', import.meta.url).href;
 // The owners answer from their own servers. ?owners=here practises with copies of the four in this browser instead.
@@ -29,7 +30,7 @@ const load = async f => (await fetch(new URL(f, base))).json();
 const placeOf = async id => { if (!places[id]) { const [list, ground] = await Promise.all(PLACES[id].map(load)); places[id] ||= { owners: new Owners(list, base), ground }; } return places[id]; };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return n; };
 const S = { lang: 'en', got: [], tokens: new Map(), said: {}, waiting: new Set(), shape: '', asked: null, first: null, days: 0, started: false, under: null, version: 0, touched: 0, deep: false, at: 'town', voice: {} };
-let W = WORDS.en, garden, owners, street, tries;
+let W = WORDS.en, garden, owners, street, tries, wall;
 const log = new Log(() => drawLog());
 
 const today = () => plusDays(new Date().toISOString().slice(0, 10), S.days);
@@ -159,9 +160,10 @@ function texts() {
   if (real()) $('#sources p').textContent = W.real.made(day(street.made));
   else $('#which').replaceChildren(...street.plots.map(p => el('option', { value: p.number, textContent: p.number === 16 ? `16 (${W.bigCable})` : p.number, selected: p.number === S.yard.number })));
   const fact = ([big, text, source, url]) => el('li', {}, el('b', { textContent: big }), el('span', { textContent: text }), url && el('a', { href: url, textContent: source }));
-  $('#why').replaceChildren(...W.facts.map(fact)); $('#numbers').replaceChildren(...W.numbers.map(fact)); $('#cannot').replaceChildren(...W.cannot.map(t => el('li', { textContent: t })));
+  $('#why').replaceChildren(...W.facts.map(fact)); $('#yards-numbers').replaceChildren(...W.numbers.slice(0, 3).map(fact)); $('#numbers').replaceChildren(...W.numbers.slice(3).map(fact)); $('#cannot').replaceChildren(...W.cannot.map(t => el('li', { textContent: t })));
   $('#sayings').replaceChildren(...(real() ? W.real.sayings : W.sayings).map(t => el('button', { type: 'button', textContent: t, onclick: () => talk(t) })));
   $('#desks').replaceChildren(...owners.desks.map(id => { const a = el('a', { href: owners.desk(id, S.job.id, S.lang), target: '_blank' }, el('b', { textContent: name(id) }), el('span', { textContent: W.deskLink })); a.style.setProperty('--c', `var(--${owners.kind(id)})`); return el('li', {}, a); }));
+  $('#wall-key').replaceChildren(...['gas', 'power', 'heat', 'fibre'].map(kind => el('li', { className: kind, textContent: W.real.wall[kind] }))); $('#wall canvas').setAttribute('aria-label', W.real.wall.text); wall?.();
   drawWho(); document.dispatchEvent(new Event('spadework:words'));      // site.js speaks to the visitor too
 }
 
@@ -454,6 +456,7 @@ async function start() {
   $('#words').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#say').requestSubmit(); } });
   $('#facts').addEventListener('change', e => { const { name: key, value } = e.target; if (key) Page.set({ [key]: ['kind', 'tool', 'from', 'to'].includes(key) ? value : Number(value) }); });
   $('#which').addEventListener('change', e => Page.yard(Number(e.target.value)));
+  wall = hang($('#wall'), new URL('lyon/', base), () => W.real.wall);
   setInterval(watch, 2500); addEventListener('focus', Page.refresh); addEventListener('storage', Page.refresh);
   await changed(); drawLog();
 }

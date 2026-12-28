@@ -10,6 +10,7 @@ import { heading, shallower, shared, spares } from '../js/moves.js';
 import { parse } from '../js/parse.js';
 import { pack, readPermit, unpack } from '../js/pass.js';
 import { decide } from '../js/permit.js';
+import { sooner } from '../js/sooner.js';
 import { pick as choose, suits, suitsStreet, survey } from '../js/survey.js';
 import { WORDS } from '../js/words.js';
 import { readLines } from '../owners/kit/lines.js';
@@ -269,4 +270,16 @@ test('an agent cannot make up a depth, and what was said wins over what it heard
   assert.deepEqual(heard(words, { kind: 'posts', from: 'this weekend' }, job, false, now).part, { ...right.part }); assert.equal(heard('a pond, 60 cm deep', { kind: 'pond', from: 'soon' }, job, false, now).part.from, undefined);
   const spot = heard('a tree 2 m from the left border, 60 cm deep', { kind: 'tree', x: 2, y: 5 }, job, false, now); assert.equal(spot.where, ''); assert.equal(spot.part.x, 2);
   for (const t of ['Can I start digging now?', 'may I begin', 'Можно копать?', 'Қазуға бола ма?']) assert.ok(asks(t), t); for (const t of ['I am starting now', 'Начинаю копать', 'Қазуды бастаймын']) assert.ok(!asks(t), t);
+});
+test('a silent model is asked once more, and the first line that speaks is heard', async () => {
+  const rest = ms => new Promise(done => setTimeout(done, ms)), say = text => new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: text }] })}\n\n`), waits = [30, 30];
+  // Each line of the plan: how long it stays silent, and what it says then. null never answers.
+  const model = plan => { const calls = []; return { calls, ask: async signal => { const [quiet, word] = plan[calls.length], me = { hung: false }; calls.push(me); signal.addEventListener('abort', () => { me.hung = true; }); return new Response(new ReadableStream({ async start(out) { out.enqueue(say({ reasoning_content: 'hm' })); await (quiet === null ? new Promise(() => {}) : rest(quiet)); if (me.hung) return; out.enqueue(say({ content: word })); await rest(5); out.enqueue(say({ content: ' and more' })); out.close(); } })); } }; };
+  const read = async reply => [...(await reply.text()).matchAll(/"content":"([^"]*)"/g)].map(m => m[1]).join('');
+  const quick = model([[5, 'one']]); assert.equal(await read(await sooner(quick.ask, { waits })), 'one and more'); assert.equal(quick.calls.length, 1, 'a quick answer is asked for once');
+  const slow = model([[null, ''], [5, 'two']]); assert.equal(await read(await sooner(slow.ask, { waits })), 'two and more'); assert.deepEqual(slow.calls.map(c => c.hung), [true, false]);
+  const late = model([[45, 'one'], [200, 'two'], [200, 'three']]); assert.equal(await read(await sooner(late.ask, { waits })), 'one and more', 'the first one may still win');
+  const refusal = await sooner(async () => new Response('used up', { status: 429 }), { waits }); assert.equal(refusal.status, 429); assert.equal(await refusal.text(), 'used up');
+  const stop = new AbortController(), never = sooner(model([[null, ''], [null, ''], [null, '']]).ask, { waits, signal: stop.signal }); setTimeout(() => stop.abort(new Error('steered')), 10); await assert.rejects(never, /steered/);
+  await assert.rejects(sooner(async () => { throw new Error('no network'); }, { waits }), /no network/);
 });

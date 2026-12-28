@@ -33,6 +33,8 @@ The practice street is invented, and it says so. The schoolyard is not: a primar
 
 Four stand-in desks answer there, each from one open map. They are not the companies, so their yes is no permission. The fifth owner is the water network. It publishes no map and has no desk, yet the city's survey found 41 of its covers around this yard. So the spade never unlocks there, and that is the point: a map somebody collected would look complete, and the lock knows that it is not. One folder made with the kit would change that.
 
+Below the grass the page shows all 476 grounds of the count side by side, each with its real lines. Point at one to read what lies inside, click to go closer.
+
 [lyon/README.md](lyon/README.md) has the sources, the licences and the numbers.
 
 ## Five sites, not one
@@ -64,7 +66,7 @@ The talk stands beside the yard and the locks, so what the agents do can be watc
 | --- | --- | --- |
 | `front_desk` | Takes the visitor's words, calls the others, explains the answers | Open the lock |
 | `job_clerk` | Turns "eight posts on the left, 80 cm" into an exact job, asks for what is missing | Choose a depth: the page reads the visitor's words too, and refuses a depth that nobody said |
-| `mover` | Picks a place from the list all owners accept, by the visitor's wishes. In the schoolyard it can try the whole ground | Make up a place |
+| `mover` | Finds a place that all owners accept and that suits the visitor's wish: away from the apple tree, or in the east of the schoolyard, where it tries the whole ground | Make up a place |
 | `gas_desk`, `water_desk`, `power_desk`, `fibre_desk` | Each on its owner's own site: explains its answer and looks for a change that gets a yes | See the asker's name, give away the map, or answer differently from its own check |
 | `lyongas_desk`, `lyonpower_desk`, `lyonheat_desk`, `lyonfibre_desk` | The same for the schoolyard, from an open map | Speak for the company, or call its yes a permission |
 
@@ -89,7 +91,7 @@ Both pass the same test, and on 300 random holes per owner both gave exactly the
 
 ## What was checked
 
-`node --test "tests/*.test.mjs"` runs 34 tests, the owners' and the model's servers included. `node eval/schools.mjs` and `node eval/holes.mjs` repeat the numbers below ([schools.json](eval/schools.json), [holes.json](eval/holes.json)) with the code the site runs.
+`node --test "tests/*.test.mjs"` runs 35 tests, the owners' and the model's servers included. `node eval/schools.mjs` and `node eval/holes.mjs` repeat the numbers below ([schools.json](eval/schools.json), [holes.json](eval/holes.json)) with the code the site runs.
 
 | 229,743 trees on 476 real school grounds, against four open maps | |
 | --- | --- |

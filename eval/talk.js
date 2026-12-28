@@ -5,6 +5,7 @@
 // are the point. run(['why not'], { model: '...' }) takes some of the talks, or another model on the server's list.
 // Results of past runs are in eval/talk.json.
 import { Page } from '../js/page.js';
+import { sooner } from '../js/sooner.js';
 
 const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
 const plus = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
@@ -52,7 +53,7 @@ function listen() {
 }
 // Types one message and plays the visitor: agrees to every question the page asks.
 async function turn(text) {
-  const box = $('#ns-input'), bar = $('.ns-inputbar'), t0 = performance.now(), from = ear.seen.length, bots = () => [...document.querySelectorAll('#ns-msgs .ns-msg.bot')], before = new Set(bots());
+  const box = $('#ns-input'), bar = $('.ns-inputbar'), t0 = performance.now(), from = ear.seen.length, again = sooner.again, bots = () => [...document.querySelectorAll('#ns-msgs .ns-msg.bot')], before = new Set(bots());
   box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })); $('#ns-send').click(); await wait(400);
   while (bar.dataset.turnActive === 'true' && performance.now() - t0 < 110e3) {
     $('dialog.assistant-review[open] button:not(.assistant-decline)')?.click();
@@ -61,7 +62,7 @@ async function turn(text) {
   }
   await wait(500);
   const mine = ear.seen.slice(from), said = (bots().filter(b => !before.has(b)).at(-1)?.innerText || '').replace(/[\u00a0\u202f]/g, ' '), steps = mine.flatMap(r => r.calls.map(([name, args]) => `${name} ${args === '{}' ? '' : args}`.trim()));
-  return { said, calls: mine.flatMap(r => r.calls.map(c => c[0])).join(' '), steps, seconds: Math.round((performance.now() - t0) / 100) / 10, requests: mine.length, waits: mine.map(r => `${r.first.toFixed(1)}/${(r.all ?? 0).toFixed(1)}`).join(' '), neurons: Math.round(mine.reduce((s, r) => s + r.neurons, 0)), leaks: mine.filter(r => r.signed).length, refused: mine.filter(r => r.status !== 200).length, models: [...new Set(mine.map(r => r.model))].join(' ') };
+  return { said, calls: mine.flatMap(r => r.calls.map(c => c[0])).join(' '), steps, seconds: Math.round((performance.now() - t0) / 100) / 10, requests: mine.length, asked_again: sooner.again - again, waits: mine.map(r => `${r.first.toFixed(1)}/${(r.all ?? 0).toFixed(1)}`).join(' '), neurons: Math.round(mine.reduce((s, r) => s + r.neurons, 0)), leaks: mine.filter(r => r.signed).length, refused: mine.filter(r => r.status !== 200).length, models: [...new Set(mine.map(r => r.model))].join(' ') };
 }
 export async function run(only = TALKS.map(t => t.id), other = {}) {
   listen(); ear.trial = other; const rows = [];

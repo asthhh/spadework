@@ -16,6 +16,7 @@ export const realWords = until => ({
     roomTitle: 'Where else could it go?', roomAsk: 'Try the whole yard', roomNote: 'A spot every two metres, and every desk is asked about each. None of them sends its map.', roomBusy: n => `${n} spots tried so far.`, roomDone: (a, b) => `${a} of ${b} spots would get four yeses. Click a white one to put it there.`, roomClear: 'Take the dots away',
     ownText: 'The water network could join this yard with two files: a table of its lines and its rules. The kit then answers for it, signs each answer and keeps the table on its side. The four stand-ins here run on the same kit.',
     whyNo: o => `Why does the ${low(o)} say no, and what would change its mind?`,
+    wall: { title: '476 real school grounds', text: 'Every primary school ground in greater Lyon, with the lines that four networks publish. Each network draws only its own. Here they lie together, as a spade would meet them.', wait: 'The maps are on their way…', hint: 'Point at a ground to read what lies inside it. Click to go closer.', out: 'Click again to see them all.', nothing: 'no published line inside', gas: 'gas', power: 'power', heat: 'heating', fibre: 'fibre', m: 'm' },
     sayings: ['Why does the fibre network say no?', 'I want it in the east, away from the buildings. Is there a good place?', 'Can I start digging now?'],
   },
   ru: {
@@ -33,6 +34,7 @@ export const realWords = until => ({
     roomTitle: 'А куда ещё можно?', roomAsk: 'Проверить весь двор', roomNote: 'Место через каждые два метра, и про каждое спросят все столы. Свою карту не присылает ни один.', roomBusy: n => `Проверено мест: ${n}.`, roomDone: (a, b) => `Четыре «да» получат ${a} мест из ${b}. Нажмите на белую точку, чтобы перенести туда.`, roomClear: 'Убрать точки',
     ownText: 'Водопровод мог бы присоединиться к этому двору двумя файлами: таблицей своих линий и правилами. Дальше набор отвечает за него, подписывает каждый ответ и не выпускает таблицу наружу. Четыре здешних дублёра работают на том же наборе.',
     whyNo: o => `Почему ${low(o)} против и что изменит ответ?`,
+    wall: { title: '476 настоящих школьных участков', text: 'Все участки начальных школ Большого Лиона и линии, которые публикуют четыре сети. Каждая рисует только свои. Здесь они лежат вместе, как их и встретит лопата.', wait: 'Карты загружаются…', hint: 'Наведите на участок, чтобы узнать, что проходит внутри. Нажмите, чтобы подлететь.', out: 'Нажмите ещё раз, чтобы увидеть все.', nothing: 'опубликованных линий внутри нет', gas: 'газ', power: 'электричество', heat: 'тепло', fibre: 'оптика', m: 'м' },
     sayings: ['Почему оптическая сеть против?', 'Хочу на востоке, подальше от зданий. Есть хорошее место?', 'Можно уже копать?'],
   },
   kk: {
@@ -50,6 +52,7 @@ export const realWords = until => ({
     roomTitle: 'Тағы қайда болады?', roomAsk: 'Бүкіл ауланы тексеру', roomNote: 'Әр екі метр сайын бір орын, әрқайсысы туралы барлық үстелден сұралады. Ешқайсысы картасын жібермейді.', roomBusy: n => `Тексерілген орын: ${n}.`, roomDone: (a, b) => `${b} орынның ${a} төрт «иә» алады. Сонда көшіру үшін ақ нүктені басыңыз.`, roomClear: 'Нүктелерді алу',
     ownText: 'Су желісі бұл аулаға екі файлмен қосыла алар еді: желілерінің кестесі және ережелері. Әрі қарай жинақ ол үшін жауап береді, әр жауапқа қол қояды, ал кесте өзінде қалады. Мұндағы төрт дублёр де сол жинақпен жұмыс істейді.',
     whyNo: o => `${o} неге қарсы, оны не көндіреді?`,
+    wall: { title: '476 нағыз мектеп учаскесі', text: 'Үлкен Лиондағы барлық бастауыш мектеп учаскелері және төрт желі жариялайтын сызықтар. Әр желі тек өзінікін сызады. Мұнда олар бірге жатыр, күрек те оларды дәл осылай кездестіреді.', wait: 'Карталар жүктеліп жатыр…', hint: 'Ішінде не өтетінін білу үшін учаскені меңзеңіз. Жақындау үшін басыңыз.', out: 'Бәрін көру үшін қайта басыңыз.', nothing: 'ішінде жарияланған желі жоқ', gas: 'газ', power: 'электр', heat: 'жылу', fibre: 'оптика', m: 'м' },
     sayings: ['Оптика желісі неге қарсы?', 'Шығыс жақта, ғимараттардан алыс болсын. Жақсы орын бар ма?', 'Қазуды бастай берсем бола ма?'],
   },
 });

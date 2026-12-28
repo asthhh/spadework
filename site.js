@@ -5,6 +5,7 @@
 // index.html loads it from, so both share the one page object.
 import { Page } from "./js/page.js";
 import { ChatFollow } from "./chat-follow.js";
+import { sooner } from "./js/sooner.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -39,6 +40,9 @@ export class AssistantMount {
    */
   static LENT_MODEL = "GLM-4.7-Flash";
 
+  /** Where it runs. The same address stands in agent-manifest.json as the router. */
+  static LENT_FROM = "https://model.jamaltopimbakaif.workers.dev/";
+
   /**
    * Boot the runtime and report the result in the status line.
    *
@@ -55,6 +59,7 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
+      AssistantMount.hurry(booted.engine);
       AssistantMount.carryHole(booted.engine);
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
@@ -80,6 +85,23 @@ export class AssistantMount {
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /**
+   * Ask the lent model once more when it stays silent for a few seconds, and take the first
+   * answer. A visitor with their own key keeps the plain request.
+   *
+   * :param engine: The runtime's engine, after boot.
+   */
+  static hurry(engine) {
+    if (!engine.publisherFundedLLM) {
+      return;
+    }
+    const plain = window.fetch.bind(window);
+    window.fetch = (url, options) => {
+      const lent = options?.method === "POST" && String(url).startsWith(AssistantMount.LENT_FROM);
+      return lent ? sooner((signal) => plain(url, {...options, signal}), options) : plain(url, options);
+    };
   }
 
   /**
