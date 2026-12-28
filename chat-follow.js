@@ -5,8 +5,9 @@
  * sticks to the bottom of the screen. The runtime still scrolls its own message list,
  * which now has nothing to scroll, so this class scrolls the page instead.
  *
- * It only scrolls when the visitor was already at the end of the chat, or is typing in
- * it. A reply never pulls a visitor away from the page's own forms.
+ * It only scrolls when the visitor was already at the end of the chat, is typing in it, or
+ * has just sent a message with one of the page's buttons. A reply never pulls a visitor
+ * away from the page's own forms.
  */
 export class ChatFollow {
   /**
@@ -42,6 +43,17 @@ export class ChatFollow {
    */
   static remember() {
     ChatFollow.atEnd = ChatFollow.isAtEnd();
+  }
+
+  /**
+   * Follow from now on, because the visitor has just sent a message with a button on the
+   * page. The first step glides, so the yard and the locks beside the chat stay put.
+   */
+  static begin() {
+    if (ChatFollow.messages) {
+      ChatFollow.atEnd = true;
+      ChatFollow.glide = true;
+    }
   }
 
   /**
@@ -84,7 +96,8 @@ export class ChatFollow {
     }
     const gap = ChatFollow.gap();
     if (gap > 0) {
-      window.scrollBy(0, gap);
+      window.scrollBy({ top: gap, behavior: ChatFollow.glide ? "smooth" : "instant" });
+      ChatFollow.glide = false;
     }
     ChatFollow.atEnd = true;
   }

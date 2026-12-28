@@ -65,7 +65,7 @@ The talk stands beside the yard and the locks, so what the agents do can be watc
 | Agent | What it does | What it cannot do |
 | --- | --- | --- |
 | `front_desk` | Takes the visitor's words, calls the others, explains the answers | Open the lock |
-| `job_clerk` | Turns "eight posts on the left, 80 cm" into an exact job, asks for what is missing | Choose a depth: the page reads the visitor's words too, and refuses a depth that nobody said |
+| `job_clerk` | Turns "eight posts on the left, 80 cm" into an exact job, asks for what is missing | Choose a depth or a size: the page reads the visitor's words too, and nothing that nobody said gets through |
 | `mover` | Finds a place that all owners accept and that suits the visitor's wish: away from the apple tree, or in the east of the schoolyard, where it tries the whole ground | Make up a place |
 | `gas_desk`, `water_desk`, `power_desk`, `fibre_desk` | Each on its owner's own site: explains its answer and looks for a change that gets a yes | See the asker's name, give away the map, or answer differently from its own check |
 | `lyongas_desk`, `lyonpower_desk`, `lyonheat_desk`, `lyonfibre_desk` | The same for the schoolyard, from an open map | Speak for the company, or call its yes a permission |

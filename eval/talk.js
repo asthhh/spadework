@@ -61,7 +61,7 @@ async function turn(text) {
     await wait(300);
   }
   await wait(500);
-  const mine = ear.seen.slice(from), said = (bots().filter(b => !before.has(b)).at(-1)?.innerText || '').replace(/[\u00a0\u202f]/g, ' '), steps = mine.flatMap(r => r.calls.map(([name, args]) => `${name} ${args === '{}' ? '' : args}`.trim()));
+  const mine = ear.seen.slice(from), said = (bots().filter(b => !before.has(b)).at(-1)?.innerText || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\u2019/g, '\''), steps = mine.flatMap(r => r.calls.map(([name, args]) => `${name} ${args === '{}' ? '' : args}`.trim()));
   return { said, calls: mine.flatMap(r => r.calls.map(c => c[0])).join(' '), steps, seconds: Math.round((performance.now() - t0) / 100) / 10, requests: mine.length, asked_again: sooner.again - again, waits: mine.map(r => `${r.first.toFixed(1)}/${(r.all ?? 0).toFixed(1)}`).join(' '), neurons: Math.round(mine.reduce((s, r) => s + r.neurons, 0)), leaks: mine.filter(r => r.signed).length, refused: mine.filter(r => r.status !== 200).length, models: [...new Set(mine.map(r => r.model))].join(' ') };
 }
 export async function run(only = TALKS.map(t => t.id), other = {}) {

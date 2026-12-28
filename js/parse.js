@@ -48,3 +48,6 @@ function dates(t, now) {
   if (named.length) { const from = next(named[0]); return { from: iso(from), to: iso(named.length > 1 ? next(named.at(-1), ahead(from, -1)) : from) }; }
   return {};
 }
+
+// Every number in a sentence, spelled-out ones too. An agent may pass on only numbers that were said.
+export const numbersIn = text => new Set((String(text).replace(/\p{L}+/gu, w => ` ${NUMBER[w.toLowerCase()] ?? ' '} `).match(/\d+(?:[.,]\d+)?/g) || []).map(n => Number(n.replace(',', '.'))));

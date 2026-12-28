@@ -274,7 +274,7 @@ export const Page = {
     const h = heard(words, part, S.job, S.deep, new Date(`${today()}T12:00:00`));
     if (h.reason) return { ok: false, reason: h.reason };
     const done = await Page.set(h.part, h.where);
-    return h.words_win.length ? { ...done, taken_from_the_words: h.words_win } : done;
+    return { ...done, ...(h.words_win.length ? { taken_from_the_words: h.words_win } : {}), ...(h.made_up.length ? { left_out_because_nobody_said_it: h.made_up } : {}) };
   },
   async say(text) {
     const read = parse(text, new Date(`${today()}T12:00:00`)), note = $('#say-note');

@@ -175,6 +175,7 @@ export class AssistantMount {
     input.value = text;
     input.dispatchEvent(new Event("input", {bubbles: true}));
     input.scrollIntoView({block: "nearest"});
+    ChatFollow.begin();
     document.querySelector("#ns-send").click();
   }
 
