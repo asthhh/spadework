@@ -4,7 +4,7 @@
 
 Live: https://asthhh.github.io/spadework/ (no key needed, on a phone too, in English, Russian and Kazakh)
 
-![A real schoolyard from the air with the gas, power, heating and fibre lines under it. Four padlocks are open, the one of the water network is shut](docs/7-real-lines.png)
+![A real schoolyard from the air with the gas, power, heating and fibre lines under it. Four padlocks are open, the one of the water network is shut](docs/7-real-lines.jpg)
 
 Every pipe and cable in the ground has an owner, and every owner keeps its own map. Some publish a rough one and write on it that nobody may dig by it. Most publish nothing, so an AI that searches the web will not find them, and an owner who has not answered yet is easily taken for a yes. On 11 December 2026 [an excavator in Almaty cut a 110 kV cable](https://informburo.kz/novosti/stala-izvestna-istinnaia-pricina-blekauta-na-symbulake-ekskliuzivnye-podrobnosti-rezonansnogo-cp) because nobody had agreed the work with the power company.
 
@@ -23,7 +23,7 @@ Spadework asks each owner about your exact hole, on the owner's own agent site. 
 
 | | |
 | --- | --- |
-| ![A fence of eight posts. Town Gas says move, the others say yes, and an arrow shows a place that suits all four](docs/1-gas-says-move.png) | ![Every spot of the schoolyard: white where four desks say yes, else in the colour of the one that says no](docs/8-the-whole-yard.png) |
+| ![A fence of eight posts. Town Gas says move, the others say yes, and an arrow shows a place that suits all four](docs/1-gas-says-move.png) | ![Every spot of the schoolyard: white where four desks say yes, else in the colour of the one that says no](docs/8-the-whole-yard.jpg) |
 | ![The lawn lifted: pipes, the first holes and a side view](docs/2-under-the-lawn.png) | ![A permit for the gate with a QR code](docs/4-permit.png) |
 | ![A signed yes from a look-alike site is refused](docs/3-a-fake-yes.png) | ![The desk of Town Power with its private map](docs/5-the-owners-desk.png) |
 

@@ -2,7 +2,7 @@
 
 The practice street of Spadework is invented. This part is not: a primary school ground in greater Lyon, photographed from the air, with the gas, power, heating and fibre lines that their networks publish as open data. `https://asthhh.github.io/spadework/?at=lyon` opens it.
 
-![The schoolyard with the lines from four open maps and the covers of the water network](../docs/7-real-lines.png)
+![The schoolyard with the lines from four open maps and the covers of the water network](../docs/7-real-lines.jpg)
 
 ## What is real and what is not
 
