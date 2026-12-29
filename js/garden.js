@@ -116,12 +116,13 @@ export class Garden {
       const from = this.screen([box.x1 > box.x0 ? (move[0] >= 0 ? box.x1 : box.x0) : job.x, job.y]), to = this.screen([(move[0] >= 0 ? box.x1 : box.x0) + move[0], job.y + move[1]]);
       const long = Math.hypot(to[0] - from[0], to[1] - from[1]); if (this.yard.photo && long > 60) for (const i of [0, 1]) to[i] -= (to[i] - from[i]) * 17 / long;   // up to the ring, not into it
       if (!this.wide || long > 40) node('path', { d: `M${from}L${to}`, class: 'arrow', 'marker-end': 'url(#tip)' }, this.notes);
-      const mid = [Math.max(this.screen([box.x1, 0])[0], to[0]) + (this.wide ? 22 : 14), (from[1] + to[1]) / 2 + 5];   // clear of the hole and of the arrow
-      this.#tag(mid, moveLabel, 'move-tag');
+      const across = this.yard.photo && long > 120, mid = [across ? (from[0] + to[0]) / 2 : Math.max(this.screen([box.x1, 0])[0], to[0]) + (this.wide ? 22 : 14), (from[1] + to[1]) / 2 + 5];
+      this.#tag(mid, moveLabel, 'move-tag', across);   // on a long arrow, or clear of the hole and of a short one
     }
   }
-  #tag([x, y], text, cls) {
-    const t = node('text', { x, y, class: cls }, this.notes, text), over = x + t.getBBox().width + 12 - (this.svg.clientWidth || 800);
+  #tag([x, y], text, cls, middle = false) {
+    const t = node('text', { x, y, class: cls }, this.notes, text), wide = t.getBBox().width; if (middle) t.setAttribute('x', x -= wide / 2);
+    const over = x + wide + 12 - (this.svg.clientWidth || 800);
     if (over > 0) { t.setAttribute('x', x - over); t.setAttribute('y', y + 44); }      // no room beside the hole: under it, then
     const b = t.getBBox();
     this.notes.insertBefore(node('rect', { x: b.x - 9, y: b.y - 5, width: b.width + 18, height: b.height + 9, rx: 5, class: cls + '-box' }), t);
