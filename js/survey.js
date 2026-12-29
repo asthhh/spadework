@@ -54,3 +54,13 @@ export function suitsStreet(places, wish = '') {
   if (!ways.length && !trees) return null;
   return [...places].sort((a, b) => hits(b) - hits(a) || (trees ? b.metres_to_nearest_tree - a.metres_to_nearest_tree : 0) || a.metres - b.metres);
 }
+// Which way out did somebody agree to? The words name a place by its distance and direction, or the smaller depth. places
+// are {metres, toward: its direction in every language}, the one offered last first, and that one is meant when the words
+// name none. Gives the place, 'depth', or null when they name a distance that no place has.
+export function named(words, places, depth) {
+  const text = String(words).replace(/(\d),(\d)/g, '$1.$2').replace(/[\u00a0\u202f]/g, ' ').replace(/[\u2010-\u2015]/g, '-');
+  const said = [...text.matchAll(/(\d+(?:\.\d+)?) ?(?:m|м)(?:et(?:re|er)s?|етр[а-яё]*)?(?![a-zа-яё])/gi)].map(m => Number(m[1]));
+  if (!said.length) return depth && (new RegExp(`(^|\\D)${depth} ?(cm|см)`, 'i').test(text) || /shallow|deeper|depth|мельче|глуб|тереңд/i.test(text)) ? 'depth' : places[0] || null;
+  const same = p => Math.max(0, ...p.toward.filter(way => text.includes(way)).map(way => way.length));
+  return places.filter(p => said.includes(p.metres)).sort((a, b) => said.indexOf(a.metres) - said.indexOf(b.metres) || same(b) - same(a))[0] || null;
+}

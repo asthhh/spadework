@@ -14,7 +14,7 @@ import { parse } from './parse.js';
 import { decide } from './permit.js';
 import { padlock } from './padlock.js';
 import { sideView } from './side.js';
-import { pick, sort, suits, suitsStreet, survey } from './survey.js';
+import { named, pick, sort, suits, suitsStreet, survey } from './survey.js';
 import { dayText, LANGS, WORDS } from './words.js';
 import { linesUnder } from './practice.js';
 import { near } from './near.js';
@@ -183,9 +183,9 @@ function drawWho() {
 
 // The whole page in a few sentences, for agents. A small model passes these on better than it reads a table.
 function inShort(p, way) {
-  const no = S.asked ? p.rows.filter(r => !r.open).map(r => `${name(r.owner)}: ${tells(r)}`) : [], yes = p.rows.filter(r => r.open).map(r => name(r.owner));
+  const no = S.asked ? p.rows.filter(r => !r.open).map(r => `${name(r.owner)}: ${tells(r)}`) : [], yes = p.rows.filter(r => r.open).map(r => name(r.owner)), aim = S.offer?.move || way?.move;   // the arrow on the yard
   return [`${what(S.job)}, ${W.deep(S.job.depth_cm)}, ${W[S.job.tool]}, ${days(S.job)}.`, `${S.started ? W.started : p.open ? W.unlocked(day(p.until)) : W.locked}.`, S.asked ? W.yes(yes.length, p.rows.length).replace(/\.$/, yes.length ? `: ${yes.join(', ')}.` : '.') : W.none, ...no,
-    way?.move ? W.fits(metres(way.move), wayOf(way.move)) : '', way?.depth_cm ? `${W.shallow(way.depth_cm)}.` : '', way?.no_desk ? W.real.four : way && !way.move && !way.silent && !way.visit ? W.noPlace : ''].filter(Boolean).join(' ');
+    aim ? W.fits(metres(aim), wayOf(aim)) : '', way?.depth_cm ? `${W.shallow(way.depth_cm)}.` : '', way?.no_desk ? W.real.four : way && !aim && !way.silent && !way.visit ? W.noPlace : ''].filter(Boolean).join(' ');
 }
 
 // A spot from the whole-yard try, as an agent reads it.
@@ -193,8 +193,9 @@ function offer(s) {
   const move = [s.x - S.job.x, s.y - S.job.y];
   return { place: 100 + S.room.best.indexOf(s), part_of_the_yard: s.part, metres: metres(move), direction: wayOf(move), metres_to_nearest_building: s.metres_to_nearest_building, metres_to_nearest_tree_crown: s.metres_to_nearest_tree_crown };
 }
-const sayOffer = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, in the ${p.part_of_the_yard} part, ${p.metres_to_nearest_building} m from the nearest building and ${p.metres_to_nearest_tree_crown} m from the nearest tree crown`;
+const sayOffer = p => `${p.metres ? W.metresTo(p.metres, p.direction) : 'where the job stands now'}, in the ${p.part_of_the_yard} part, ${p.metres_to_nearest_building} m from the nearest building and ${p.metres_to_nearest_tree_crown} m from the nearest tree crown`;
 
+const forAgent = ({ place, ...p }) => p;            // the page's own numbers would only end up in a sentence for the visitor
 // What an agent offers stands on the yard as an arrow, and the green button takes it.
 function show(place, move) { S.offer = { place, move }; queueMicrotask(draw); }
 
@@ -203,18 +204,18 @@ function streetOffer(wish) {
   const way = plan();
   if (!way?.places?.length) return { ok: false, reason: !S.asked ? 'Ask the owners first. Each of them ticks the nearby places that suit its lines.' : sight().open ? 'All owners have said yes to this place. Nothing has to move.' : `There is no place within 3 m that suits all owners.${way?.depth_cm ? ` They would accept a hole no deeper than ${way.depth_cm} cm here.` : ''}` };
   const all = way.places.map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), ways: heading(S.job, m, S.yard), metres_to_nearest_tree: treeGap(m) })), best = suitsStreet(all, wish);
-  const list = (best || all).slice(0, 5).map(({ ways, ...p }) => p), tell = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, ${p.metres_to_nearest_tree} m from the nearest tree`;
+  const list = (best || all).slice(0, 5).map(({ ways, ...p }) => p), tell = p => `${W.metresTo(p.metres, p.direction)}, ${p.metres_to_nearest_tree} m from the nearest tree`;
   show(list[0].place, way.places[list[0].place]);
-  return { ok: true, in_short: `${best ? 'Best for this wish' : 'Nearest'}: ${tell(list[0])}.${list[1] ? ` Next: ${tell(list[1])}.` : ''} The job is ${treeGap([0, 0])} m from the nearest tree now.`, places_all_owners_accept: list, next: 'Offer the first one: its metres and direction, and how far the nearest tree is there. Nothing has moved yet.' };
+  return { ok: true, in_short: `${best ? 'Best for this wish' : 'Nearest'}: ${tell(list[0])}.${list[1] ? ` Next: ${tell(list[1])}.` : ''} The job is ${treeGap([0, 0])} m from the nearest tree now.`, places_all_owners_accept: list.map(forAgent), next: 'Offer the first one: its metres and direction, and how far the nearest tree is there. Nothing has moved yet.' };
 }
 
 // The ways out of a no: the nearest places that all owners accept, the ones farthest from the trees, a smaller depth.
 function waysOut(way) {
   const all = (way.places || []).map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), metres_to_nearest_tree: treeGap(m) })), by = [...all].sort((a, b) => b.metres_to_nearest_tree - a.metres_to_nearest_tree), far = by[0];
-  const say = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, ${p.metres_to_nearest_tree} m from the nearest tree`;
+  const say = p => `${W.metresTo(p.metres, p.direction)}, ${p.metres_to_nearest_tree} m from the nearest tree`;
   return {
     in_short: [all[0] && `Nearest: ${say(all[0])}.`, far && far !== all[0] && `Farthest from the trees: ${say(far)}.`, all[0] && `The job is ${treeGap([0, 0])} m from the nearest tree now.`, way.depth_cm && `${W.shallow(way.depth_cm)}.`].filter(Boolean).join(' ') || null,
-    places_all_owners_accept: all.filter(p => p.place < 5 || by.indexOf(p) < 3), or_no_deeper_than_cm: way.depth_cm ?? null, waiting_for_a_person_of: way.visit ?? null, no_answer_from: way.silent ?? [], ...(way.no_desk ? { no_desk_and_no_way_to_a_yes: way.no_desk.map(name) } : {}),
+    places_all_owners_accept: all.filter(p => p.place < 5 || by.indexOf(p) < 3).map(forAgent), or_no_deeper_than_cm: way.depth_cm ?? null, waiting_for_a_person_of: way.visit ?? null, no_answer_from: way.silent ?? [], ...(way.no_desk ? { no_desk_and_no_way_to_a_yes: way.no_desk.map(name) } : {}),
   };
 }
 
@@ -258,7 +259,7 @@ export const Page = {
         const it = owners.one(r.owner), here = { id: r.owner, name: name(r.owner), says_yes: r.open };
         return it.site ? { ...here, state: !S.asked && r.why === 'silent' ? 'not asked' : S.said[r.owner]?.refused || r.why || 'clear', until: r.answer?.until ?? null, ask_why: real() ? `spadework_owners_${it.id}_${it.network}` : it.network, site: owners.site(r.owner) } : { ...here, state: 'has no desk, so nobody can ask it here' };
       }),
-      ways_out: way ? waysOut(way) : null, ...(S.room?.best ? { places_from_search_yard: S.room.best.map(offer) } : {}),
+      ways_out: way ? waysOut(way) : null, ...(S.room?.best ? { places_from_search_yard: S.room.best.map(offer).filter(p => p.metres).map(forAgent) } : {}),
     };
   }),
   question: () => question(nearby()),
@@ -336,6 +337,14 @@ export const Page = {
     await changed(['moved']);
     return { ok: true, moved, job: S.job, next: 'Ask the owners again. The old answers were for the old holes.' };
   },
+  // Takes the way out that somebody agreed to: the place or the depth that the words name, else the place the arrow shows.
+  async agree(words, lang = S.lang) {
+    const way = plan(), codes = Object.keys(LANGS), toward = m => codes.map(l => heading(S.job, m, S.yard).map(w => WORDS[l].toward[w]).join(', '));
+    const all = [...(way?.places || []).map((m, i) => [i, m]), ...(S.room?.best || []).map((s, i) => [100 + i, [s.x - S.job.x, s.y - S.job.y]])].map(([place, m]) => ({ place, metres: metres(m), toward: toward(m) })).filter(p => p.metres).sort((a, b) => (b.place === S.offer?.place) - (a.place === S.offer?.place));
+    const hit = named(words, all, way?.depth_cm);
+    if (!hit) return { ok: false, reason: all.length ? `No place that all owners accept is that far away. Known places: ${inTongue(lang, () => all.slice(0, 5).map(p => W.metresTo(p.metres, p.toward[codes.indexOf(lang)])).join('; '))}.` : sight().open ? 'All owners have said yes to this place already. Nothing has to move.' : 'There is no place to move to yet. Ask the owners first, or call search_yard.' };
+    return hit === 'depth' ? Page.goShallow() : Page.goTo(hit.place, lang);
+  },
   // Tries a spot every two metres with every desk, and paints what they say.
   async room() {
     if (!real() || S.started) return { ok: false, reason: 'Only the real yard has open maps, so only there every spot may be tried.' };
@@ -349,22 +358,21 @@ export const Page = {
     }
     return { ok: true, spots: S.room.spots.length, fits: S.room.spots.filter(s => !s.no.length).length };
   },
-  // The same for an agent: a handful of good spots with numbers from 100 on, which move_job takes like the others. The
-  // numbers stay when the wish changes, only the order follows it.
+  // The same for an agent: a handful of good spots, the one that suits the wish first.
   async search(wish = '', lang = S.lang) {
     if (!real()) return inTongue(lang, () => streetOffer(wish));
     const found = await Page.room(); if (!found.ok) return found;
     S.room.best ||= pick(S.room.spots, S.job, S.yard);
     return inTongue(lang, () => {
       const best = suits(S.room.best, wish), list = (best || S.room.best).map(offer);
-      if (list[0]) show(list[0].place, [S.room.best[list[0].place - 100].x - S.job.x, S.room.best[list[0].place - 100].y - S.job.y]);
-      return { ok: true, in_short: `${found.fits} of ${found.spots} spots would get a yes from every desk.${list[0] ? ` ${best ? 'Best for this wish' : 'Nearest'}: ${sayOffer(list[0])}.` : ''}${list[1] ? ` ${best ? 'Next' : 'Most open'}: ${sayOffer(list[1])}.` : ''}`, places_all_desks_accept: list, next: 'Offer the first one: its metres and direction, the part of the yard, and how far the buildings and the tree crowns are. Nothing has moved yet.' };
+      const first = list[0] && S.room.best[list[0].place - 100]; if (first && list[0].metres) show(list[0].place, [first.x - S.job.x, first.y - S.job.y]);
+      return { ok: true, in_short: `${found.fits} of ${found.spots} spots would get a yes from every desk.${list[0] ? ` ${best ? 'Best for this wish' : 'Nearest'}: ${sayOffer(list[0])}.` : ''}${list[1] ? ` ${best ? 'Next' : 'Most open'}: ${sayOffer(list[1])}.` : ''}`, places_all_desks_accept: list.map(forAgent), next: list[0] && !list[0].metres ? 'The job stands in the best spot already. Say so, and how far the buildings and the tree crowns are.' : 'Offer the first one: its metres and direction, the part of the yard, and how far the buildings and the tree crowns are. Nothing has moved yet.' };
     });
   },
   clearRoom() { S.room = S.offer = null; garden.dots(null); draw(); },
   async putAt({ x, y }) { if (S.started) return; S.job = { ...S.job, x: cm(x), y: cm(y) }; await changed(['moved']); return Page.ask(); },
   async takePlace(i = 0) { const moved = await Page.goTo(i); return moved.ok ? Page.ask() : moved; },
-  async goShallow() { const d = plan()?.depth_cm; if (!d) return { ok: false, reason: 'No depth suits all owners here.' }; S.job.depth_cm = d; await changed(['drew', [], { ...S.job }]); return { ok: true, job: S.job, next: 'Ask the owners again. The old answers were for the deeper holes.' }; },
+  async goShallow() { const d = plan()?.depth_cm; if (!d) return { ok: false, reason: 'No depth suits all owners here.' }; S.job.depth_cm = d; await changed(['drew', [], { ...S.job }]); return { ok: true, moved: W.deep(d), job: S.job, next: 'Ask the owners again. The old answers were for the deeper holes.' }; },
   async shallower() { const done = await Page.goShallow(); return done.ok ? Page.ask() : done; },
   async nudge(dx, dy) { S.job = keepIn({ ...S.job, x: S.job.x + dx, y: S.job.y + dy }, S.yard); await changed(['moved']); noteLock(); return { ok: true }; },
   async turn() { S.job = keepIn({ ...S.job, turn: (S.job.turn + 45) % 180 }, S.yard); await changed(['moved']); noteLock(); return { ok: true }; },

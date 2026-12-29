@@ -11,7 +11,7 @@ import { parse } from '../js/parse.js';
 import { pack, readPermit, unpack } from '../js/pass.js';
 import { decide } from '../js/permit.js';
 import { sooner } from '../js/sooner.js';
-import { pick as choose, suits, suitsStreet, survey } from '../js/survey.js';
+import { named, pick as choose, suits, suitsStreet, survey } from '../js/survey.js';
 import { WORDS } from '../js/words.js';
 import { readLines } from '../owners/kit/lines.js';
 import { dice, PLOT } from '../town/make.mjs';
@@ -244,6 +244,13 @@ test('trying the whole yard gives the same answers as asking about one spot at a
   const places = [{ metres: 1.25, ways: ['house'], metres_to_nearest_tree: 3.3 }, { metres: 2, ways: ['street', 'right'], metres_to_nearest_tree: 4.5 }, { metres: 2.5, ways: ['street', 'right'], metres_to_nearest_tree: 4.7 }];
   assert.equal(suitsStreet(places, 'The fence has to stay away from the apple tree.')[0].metres, 2.5); assert.equal(suitsStreet(places, 'правее, ближе к улице')[0].metres, 2);
   assert.equal(suitsStreet(places, 'үйге жақын')[0].metres, 1.25); assert.equal(suitsStreet(places, 'Where else could it go?'), null);
+});
+test('the page finds the place somebody agreed to by its distance and direction, and never guesses another one', () => {
+  const at = (metres, en, ru) => ({ metres, toward: [en, ru] }), near = at(1.25, 'closer to the house', 'ближе к дому'), far = at(2.5, 'closer to the street, to the right', 'ближе к улице, правее'), left = at(2.5, 'closer to the street, to the left', 'ближе к улице, левее'), east = at(79, 'to the south-east', 'на юго-восток'), all = [far, near, left, east];
+  assert.equal(named('The visitor agreed to 1.25 m closer to the house', all), near); assert.equal(named('согласен на 2,5 м ближе к улице, левее', all), left);
+  assert.equal(named('79 m to the south\u2011east, 9.4 m from the nearest building and 1.25 m from a tree', all), east, 'the distance that is named first');
+  assert.equal(named('Yes, that place is fine.', all), far, 'the one that was offered last'); assert.equal(named('3 m to the left', all), null); assert.equal(named('yes', []), null);
+  assert.equal(named('no deeper than 40 cm', all, 40), 'depth'); assert.equal(named('Да, мельче', all, 40), 'depth'); assert.equal(named('2.5 m closer to the street, no deeper than 80 cm', all, 40), far); assert.equal(named('a smaller depth', all), far, 'no depth is on offer');
 });
 test('the examples in the contract still hold', async () => {
   for (const e of json('contract/examples.json')) {

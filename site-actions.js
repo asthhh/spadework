@@ -31,6 +31,7 @@ export function stateNow(message) {
   const s = Page.state(tongue(message)[0]), no = s.owners.filter(o => o.ask_why && !o.says_yes && o.state !== 'not asked');
   return `Note from the page, not from the visitor. On the page right now: ${s.in_short}${no.length ? ` ask_why: ${no.map(o => `${o.name}, ${o.ask_why}`).join('; ')}.` : ''}`;
 }
+const PASS_ON = 'Call nothing more. Answer with the sentence in "answer", word for word.';
 const withQuestion = result => ({ ...result, ...answerIn(), sly_data: { dig_ask: Page.question() } });
 
 const ACTIONS = [
@@ -49,16 +50,16 @@ const ACTIONS = [
       from: { type: 'string', description: 'First day, only as YYYY-MM-DD. Leave it out for words such as "this weekend" or "tomorrow": the page knows them.' }, to: { type: 'string', description: 'Last day, the same way.' },
       where: { type: 'string', enum: ['left', 'right', 'front', 'back'], description: 'Side of the yard, seen from the street.' },
       x: { type: 'number', description: 'Metres from the left border to the middle of the job.' }, y: { type: 'number', description: 'Metres from the street border to the middle of the job.' }, turn: { type: 'number', description: 'Degrees. 0 runs along the street, 90 away from it.' } } },
-    execute: async ({ words, ...part }) => { const done = await Page.draw(words, part); return withQuestion(done.ok ? { ...done, answer: `Drawn: ${Page.told(tongue()[0])}. Nothing is missing. The next step is website_ask_owners.`, next: 'Call nothing more. Answer with the sentence in "answer", word for word.' } : done); } },
+    execute: async ({ words, ...part }) => { const done = await Page.draw(words, part); return withQuestion(done.ok ? { ...done, answer: `Drawn: ${Page.told(tongue()[0])}. Nothing is missing. The next step is website_ask_owners.`, next: PASS_ON } : done); } },
   { name: 'ask_owners', effect: 'irreversible', inputSchema: none, slyData: { reads: [], writes: ['dig_ask'] },
     description: 'Send the exact outline, depth, tool and days of the job that is drawn to every owner on the town\'s list, and file their signed answers. The browser shows the visitor what will be sent and asks them first. Returns each answer, the lock, and ways out of a no.',
     execute: async () => { const done = await Page.ask(); return withQuestion(done.ok ? { ok: true, ...Page.state(tongue()[0]) } : done); } },
   { name: 'move_job', effect: 'write', slyData: { reads: [], writes: ['dig_ask'] },
-    description: 'Take a way out from ways_out: move the job to a place that all owners accept, or stay and dig no deeper than they accept. Only after the visitor agreed to it. The owners must then be asked again about the new holes.',
-    inputSchema: { type: 'object', additionalProperties: false, properties: { place: { type: 'integer', minimum: 0, maximum: 120, description: 'The place\'s number in ways_out, or from 100 on in places_from_search_yard.' }, shallower: { type: 'boolean', description: 'true: stay here and take the depth from ways_out. Then give no place.' } } },
-    execute: async ({ place, shallower }) => withQuestion(shallower ? await Page.goShallow() : place === undefined ? { ok: false, reason: 'Give the number of a place in ways_out, or shallower: true.' } : await Page.goTo(place, tongue()[0])) },
+    description: 'Move the job to the place that the visitor agreed to, or make it as shallow as the owners accept. The page finds the place itself by the distance and direction in the words. Only after the visitor agreed. The owners must then be asked again about the new holes.',
+    inputSchema: { type: 'object', additionalProperties: false, required: ['agreed'], properties: { agreed: { type: 'string', maxLength: 300, description: 'What the visitor agreed to, word for word as the request names it, such as "2.5 m closer to the street" or "no deeper than 40 cm".' } } },
+    execute: async ({ agreed }) => { const done = await Page.agree(agreed, tongue()[0]); return withQuestion(done.ok ? { ...done, answer: `Moved: ${done.moved}. Nobody has been asked about the new holes yet. The next step is website_ask_owners.`, next: PASS_ON } : done); } },
   { name: 'search_yard', effect: 'read', slyData: { reads: [], writes: ['dig_ask'] },
-    description: 'Find another place for the hole that every owner accepts, the one that suits the visitor\'s wish first. On the practice street it chooses among the nearby places that the owners ticked. In the real schoolyard it tries a spot every two metres of the whole ground, and the places have numbers from 100 on. Moves nothing.',
+    description: 'Find another place for the hole that every owner accepts, the one that suits the visitor\'s wish first. On the practice street it chooses among the nearby places that the owners ticked. In the real schoolyard it tries a spot every two metres of the whole ground. Moves nothing.',
     inputSchema: { type: 'object', additionalProperties: false, properties: { wish: { type: 'string', maxLength: 500, description: 'Where the visitor wants the hole, in their own words, such as "away from the apple tree" or "in the east, away from the buildings".' } } },
     execute: async ({ wish = '' }) => withQuestion(await Page.search(`${wish} ${lastWords()}`, tongue()[0])) },
   { name: 'start_digging', effect: 'irreversible',
