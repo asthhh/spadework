@@ -18,13 +18,19 @@ async function filed(slyData = {}) {
 const TONGUES = [['kk', 'Kazakh', /[әіңғүұқөһ]/i], ['ru', 'Russian', /[а-яё]/i], ['en', '', /[a-z]{2}/i]];
 const lastWords = () => [...document.querySelectorAll('#ns-msgs .ns-msg.user')].at(-1)?.textContent || '';
 const tongue = () => TONGUES.find(([, , letters]) => letters.test(lastWords())) || [];
+// It may also read the same yard again and again and never answer. From the fourth look on it gets the sentence that matters.
+let looked = { at: '', times: 0 };
+function look(state) {
+  const at = `${lastWords()} ${state.version} ${state.in_short}`; looked = { at, times: looked.at === at ? looked.times + 1 : 1 };
+  return looked.times < 4 ? state : { ok: true, in_short: state.in_short, next: 'Nothing has changed since you last looked. Call nothing more. Write your answer now.' };
+}
 const answerIn = () => lastWords() ? { answer_in: tongue()[1] || 'the language of the visitor\'s last message' } : {};
 const withQuestion = result => ({ ...result, ...answerIn(), sly_data: { dig_ask: Page.question() } });
 
 const ACTIONS = [
   { name: 'read_yard', effect: 'read', inputSchema: none, slyData: { reads: NOTES, writes: ['dig_ask'] },
     description: 'Read the page: the yard, today\'s date, the job that is drawn, what each owner of pipes and cables answered, whether the spade is unlocked and until when, and ways out of a no. Call it before you answer about the job or the lock, and before you call an owner\'s desk, because it also hands them the exact hole as private data.',
-    execute: async (_, { slyData }) => { await filed(slyData); return withQuestion(Page.state(tongue()[0])); } },
+    execute: async (_, { slyData }) => { await filed(slyData); return withQuestion(look(Page.state(tongue()[0]))); } },
   { name: 'draw_job', effect: 'write', slyData: { reads: [], writes: ['dig_ask'] },
     description: 'Draw the job on the yard, or change the one that is there. Pass the visitor\'s own words, and only what they say. The page reads the words too: a depth, a number or a day in them wins over yours, and a depth that nobody said is refused. Every yes given before then counts for nothing, because it was for another hole. Returns the job, or ok false with the reason.',
     // Loose on purpose: the words count, and the page puts every number into its range. A strict schema only made a small
@@ -37,7 +43,7 @@ const ACTIONS = [
       from: { type: 'string', description: 'First day, only as YYYY-MM-DD. Leave it out for words such as "this weekend" or "tomorrow": the page knows them.' }, to: { type: 'string', description: 'Last day, the same way.' },
       where: { type: 'string', enum: ['left', 'right', 'front', 'back'], description: 'Side of the yard, seen from the street.' },
       x: { type: 'number', description: 'Metres from the left border to the middle of the job.' }, y: { type: 'number', description: 'Metres from the street border to the middle of the job.' }, turn: { type: 'number', description: 'Degrees. 0 runs along the street, 90 away from it.' } } },
-    execute: async ({ words, ...part }) => withQuestion(await Page.draw(words, part)) },
+    execute: async ({ words, ...part }) => { const done = await Page.draw(words, part); return withQuestion(done.ok ? { ...done, next: 'The job is drawn, and nothing is missing. Call nothing more. Answer with the job in one line.' } : done); } },
   { name: 'ask_owners', effect: 'irreversible', inputSchema: none, slyData: { reads: [], writes: ['dig_ask'] },
     description: 'Send the exact outline, depth, tool and days of the job that is drawn to every owner on the town\'s list, and file their signed answers. The browser shows the visitor what will be sent and asks them first. Returns each answer, the lock, and ways out of a no.',
     execute: async () => { const done = await Page.ask(); return withQuestion(done.ok ? { ok: true, ...Page.state(tongue()[0]) } : done); } },
