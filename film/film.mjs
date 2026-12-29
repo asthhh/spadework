@@ -81,9 +81,10 @@ await take('tries', async mark => {
 });
 if (has('desk')) { await open(`${SITE}?lang=en&desk${Q}`); await click('#next [data-do=ask]'); await page.waitForSelector('#next [data-do=take]', { timeout: 60000 }); await open('https://town-gas.jamaltopimbakaif.workers.dev/', 4000); }
 await take('desk', async mark => { await sleep(1400); mark('map'); await over('.street-map', 1100); await sleep(2600); mark('question'); await over('.asked li', 1000); await sleep(4000); });
+if (only.includes('check')) await context.exposeFunction('shoot', async id => { await page.addStyleTag({ content: '#film-pointer{display:none}' }); await page.screenshot({ path: `takes/talk ${id.replace(/\W+/g, ' ')}.png` }); });
 if (only.includes('check')) for (let n = 1; n <= Number(process.env.RUNS || 1); n++) { // the ten talks of eval/talk.js, with the real model
   await open(`${SITE}?lang=en&check${n}${Q}`);
-  const result = await page.evaluate(ids => import('./eval/talk.js').then(m => m.run(ids || undefined)), process.env.TALKS ? process.env.TALKS.split(';') : null).catch(e => ({ error: e.message }));
+  const result = await page.evaluate(ids => import('./eval/talk.js').then(m => m.run(ids || undefined, {}, id => window.shoot(id))), process.env.TALKS ? process.env.TALKS.split(';') : null).catch(e => ({ error: e.message }));
   writeFileSync(`takes/talk-${n}.json`, JSON.stringify(result, null, 1)); console.log('talks', result.passed, 'of', result.of, result.neurons, result.error || '', JSON.stringify((result.rows || []).filter(r => !r.ok).map(r => [r.id, r.wrong, r.said])));
 }
 console.log('page errors', errors.length, errors.slice(0, 5)); await context.close();
