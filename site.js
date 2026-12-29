@@ -6,6 +6,7 @@
 import { Page } from "./js/page.js";
 import { ChatFollow } from "./chat-follow.js";
 import { sooner } from "./js/sooner.js";
+import { stateNow } from "./site-actions.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -61,6 +62,7 @@ export class AssistantMount {
       AssistantMount.engine = booted.engine;
       AssistantMount.hurry(booted.engine);
       AssistantMount.carryHole(booted.engine);
+      AssistantMount.tellState(booted.engine);
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
@@ -121,6 +123,26 @@ export class AssistantMount {
         kept = value;
       },
     });
+  }
+
+  /**
+   * Put one line of the page's own ahead of every message: the job, who said yes or no, and
+   * the lock, as they are at that moment. It leaves the chat's history when the turn is over,
+   * so an old state never stands beside the new one.
+   *
+   * :param engine: The runtime's engine. It sends its history ahead of each message.
+   */
+  static tellState(engine) {
+    const run = engine.runTurn.bind(engine);
+    engine.runTurn = async (text, options) => {
+      const note = {role: "user", content: stateNow(text)};
+      engine.history.push(note);
+      try {
+        return await run(text, options);
+      } finally {
+        engine.history = engine.history.filter((entry) => entry !== note);
+      }
+    };
   }
 
   /**

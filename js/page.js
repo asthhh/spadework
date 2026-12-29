@@ -262,6 +262,8 @@ export const Page = {
     };
   }),
   question: () => question(nearby()),
+  // The drawn job in one line, for the agent that drew it to pass on.
+  told: (lang = S.lang) => inTongue(lang, () => `${what(S.job)}, ${W.deep(S.job.depth_cm)}, ${W[S.job.tool]}, ${days(S.job)}`),
   // Draws or changes the job. Every change makes the old answers worthless, because they were for another hole.
   async set(part, where = '') {
     if (S.started) return { ok: false, reason: 'You are already digging. Press Done first.' };
