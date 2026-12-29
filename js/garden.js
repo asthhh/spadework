@@ -24,7 +24,7 @@ export class Garden {
     this.houses = node('g', { class: 'houses' }, this.world); this.trees = node('g', {}, this.world); this.spots = node('g', { class: 'spots' }, this.world); this.marks = node('g', { class: 'marks' }, this.world);
     this.notes = node('g', { class: 'notes' }, svg);
     this.view = { s: 30, tx: 0, ty: 0 };
-    new ResizeObserver(() => this.fit()).observe(svg);
+    new ResizeObserver(() => this.fit(Math.max(0, (this.lands || 0) - performance.now()))).observe(svg);   // a flight goes on when a text under the picture changes its height
     this.#dragging();
   }
 
@@ -98,8 +98,10 @@ export class Garden {
     g.setAttribute('class', 'marks' + (open ? ' open' : ''));
     if (move) {
       const at = holes({ ...job, x: job.x + move[0], y: job.y + move[1] });
+      if (this.yard.photo) node('circle', { cx: job.x + move[0], cy: job.y + move[1], class: 'offered' }, g);
       for (const h of at) node('path', { d: ring(h), class: 'could-be' }, g);
     }
+    if (this.yard.photo) for (const cls of ['here-edge', 'here']) node('circle', { cx: job.x, cy: job.y, class: cls }, g);
     const drag = this.handle = node('g', { class: 'job', tabindex: 0, role: 'application', 'aria-label': label }, g), all = holes(job);
     const centre = h => [h.reduce((s, p) => s + p[0], 0) / h.length, h.reduce((s, p) => s + p[1], 0) / h.length];
     if (all.length > 1) node('path', { d: path(all.map(centre)), class: 'string' }, drag);
@@ -112,6 +114,7 @@ export class Garden {
     const box = this.box(job), side = box.x1 < this.yard.w / 2;
     if (move) {
       const from = this.screen([box.x1 > box.x0 ? (move[0] >= 0 ? box.x1 : box.x0) : job.x, job.y]), to = this.screen([(move[0] >= 0 ? box.x1 : box.x0) + move[0], job.y + move[1]]);
+      const long = Math.hypot(to[0] - from[0], to[1] - from[1]); if (this.yard.photo && long > 60) for (const i of [0, 1]) to[i] -= (to[i] - from[i]) * 17 / long;   // up to the ring, not into it
       node('path', { d: `M${from}L${to}`, class: 'arrow', 'marker-end': 'url(#tip)' }, this.notes);
       const mid = [Math.max(this.screen([box.x1, 0])[0], to[0]) + 14, (from[1] + to[1]) / 2 + 5];   // clear of the hole and of the arrow
       this.#tag(mid, moveLabel, 'move-tag');
@@ -156,6 +159,7 @@ export class Garden {
   fit(ms = 0) {
     if (!this.yard) return;
     const { photo, around, view, wide, w, d } = this.yard, W = this.svg.clientWidth || 800, H = this.svg.clientHeight || 600, all = photo && this.wide, p = all && around || photo;
+    this.svg.classList.toggle('wide', !!all);
     const s = all ? Math.max(W / p.w, H / p.d, Math.min(W / (w + 12), H / (d + 12))) : p ? Math.min(Math.max(W / 46, 10, H / p.d), 24) : Math.min(Math.max(W / 25, W < 480 ? 20 : 27), 44);
     const seeX = W / s, seeY = H / s, b = this.job ? this.box(this.job) : { x0: 0, x1: 8, y0: 0, y1: 17 }, home = all ? wide : view;
     const start = (lo, hi, see, home, a, z) => { let v = home; if (hi + 2.4 > v + see) v = hi + 2.4 - see; if (lo - 2.4 < v) v = lo - 2.4; return Math.min(Math.max(v, a), Math.max(z - see, a)); };
@@ -172,7 +176,7 @@ export class Garden {
       this.svg.style.setProperty('--px', 1 / s);                                // one pixel in metres, for lines that keep their width
       if (this.job) { this.notes.replaceChildren(); this.#note(this.job, this.extra.label, this.extra.move, this.extra.moveLabel); }
     };
-    if (!ms || !from) return look(to);
+    this.lands = t0 + ms; if (!ms || !from) return look(to);
     const step = now => {
       const t = Math.min(1, (now - t0) / ms), e = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, mix = k => from[k] + (to[k] - from[k]) * e;
       look({ s: from.s * (to.s / from.s) ** e, x: mix('x'), y: mix('y') });

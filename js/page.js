@@ -55,13 +55,14 @@ const what = j => j.kind === 'posts' ? W.posts(j.count) : `${W[j.kind]} ${W.size
 const allOf = j => [what(j), W.deep(j.depth_cm), W[j.tool]].join(', ');
 const days = j => j.from === j.to ? day(j.from) : `${day(j.from)} – ${day(j.to)}`;
 const wayOf = move => heading(S.job, move, S.yard).map(w => W.toward[w]).join(', ');
-const metres = move => cm(Math.round(Math.hypot(...move) * 20) / 20);
+const metres = move => { const far = Math.hypot(...move); return far < 10 ? cm(Math.round(far * 20) / 20) : Math.round(far); };
 
 // The best way out of a no: a place all owners ticked, or a depth all of them accept.
 function plan() {
   const p = sight();
   if (p.open || !S.asked || S.asked.shape !== S.shape || S.waiting.size) return null;
   const desks = p.rows.filter(r => owners.desks.includes(r.owner)), answers = desks.map(r => r.answer).filter(a => a?.shape === S.shape);
+  if (desks.some(r => r.why === 'expired')) return null;                                    // too old to go by: ask again
   if (answers.length < desks.length) return { silent: desks.filter(r => r.why === 'silent').map(r => r.owner) };
   if (desks.every(r => r.open)) return { no_desk: p.rows.filter(r => !r.open).map(r => r.owner) };   // every desk said yes, and somebody has none
   const visit = p.rows.find(r => r.why === 'visit' || r.why === 'withdrawn');
@@ -72,9 +73,9 @@ function plan() {
 
 // ---- drawing ----------------------------------------------------------------------------------------------------------
 function draw() {
-  const p = sight(), way = plan(), late = S.started && !p.open;
+  const p = sight(), way = plan(), late = S.started && !p.open, aim = S.offer?.move || way?.move;   // the place an agent offers, or the nearest one
   document.documentElement.lang = S.lang;
-  garden.draw(S.job, { open: p.open, label: `${what(S.job)}. ${W.deep(S.job.depth_cm)}`, move: way?.move, moveLabel: way?.move ? W.metresTo(metres(way.move), wayOf(way.move)) : '' });
+  garden.draw(S.job, { open: p.open, label: `${what(S.job)}. ${W.deep(S.job.depth_cm)}`, move: aim, moveLabel: aim ? W.metresTo(metres(aim), wayOf(aim)) : '' });
   const box = $('.lock-side'); box.classList.toggle('is-open', p.open); box.classList.toggle('is-stop', late);
   const yes = p.rows.filter(r => r.open).length, bad = p.rows.find(r => !r.open);
   $('#state').textContent = late ? W.stop : S.started ? W.started : p.open ? W.unlocked(day(p.until)) : W.locked;
@@ -114,6 +115,7 @@ function drawNext(p, way) {
   else if (S.started) parts = [!p.open && line(W.stopNote(name(p.rows.find(r => !r.open).owner)), 'lead'), go(W.stopIt, 'done')];
   else if (p.open) { const next = el('button', { type: 'button', className: 'also', textContent: W.real.next }); next.dataset.at = 'lyon'; parts = [go(S.under ? W.hide : W.see, 'reveal', 'main go'), el('div', { className: 'pair' }, el('a', { className: 'also', target: '_blank', textContent: W.gate, href: S.pass || '#' }), go(W.start, 'start', 'also')), el('small', { textContent: W.openNote }), next]; }
   else if (wrong) parts = [line(W.misfit[wrong], 'lead')];
+  else if (S.offer) parts = [line(W.fits(metres(S.offer.move), wayOf(S.offer.move)), 'lead'), go(W.moveIt, 'take', 'main go'), real() && go(S.under ? W.real.hide : W.real.see, 'reveal', 'also')];
   else if (way?.visit) parts = [line(W.person(name(way.visit)), 'lead'), el('a', { href: owners.desk(way.visit, S.job.id, S.lang), target: '_blank', className: 'also', textContent: W.desk(name(way.visit)) })];
   else if (way?.no_desk) parts = [line(W.real.four, 'lead'), go(S.under ? W.real.hide : W.real.see, 'reveal', 'main go'), el('a', { className: 'also', href: '#owners-kit', textContent: W.real.join })];
   else if (way && !way.silent) parts = [
@@ -189,9 +191,12 @@ function inShort(p, way) {
 // A spot from the whole-yard try, as an agent reads it.
 function offer(s) {
   const move = [s.x - S.job.x, s.y - S.job.y];
-  return { place: 100 + S.room.best.indexOf(s), part_of_the_yard: s.part, metres: Math.round(Math.hypot(...move) * 10) / 10, direction: wayOf(move), metres_to_nearest_building: s.metres_to_nearest_building, metres_to_nearest_tree_crown: s.metres_to_nearest_tree_crown };
+  return { place: 100 + S.room.best.indexOf(s), part_of_the_yard: s.part, metres: metres(move), direction: wayOf(move), metres_to_nearest_building: s.metres_to_nearest_building, metres_to_nearest_tree_crown: s.metres_to_nearest_tree_crown };
 }
 const sayOffer = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, in the ${p.part_of_the_yard} part, ${p.metres_to_nearest_building} m from the nearest building and ${p.metres_to_nearest_tree_crown} m from the nearest tree crown`;
+
+// What an agent offers stands on the yard as an arrow, and the green button takes it.
+function show(place, move) { S.offer = { place, move }; queueMicrotask(draw); }
 
 // The practice street's maps are private. There an agent chooses among the places around the hole that every owner ticked.
 function streetOffer(wish) {
@@ -199,6 +204,7 @@ function streetOffer(wish) {
   if (!way?.places?.length) return { ok: false, reason: !S.asked ? 'Ask the owners first. Each of them ticks the nearby places that suit its lines.' : sight().open ? 'All owners have said yes to this place. Nothing has to move.' : `There is no place within 3 m that suits all owners.${way?.depth_cm ? ` They would accept a hole no deeper than ${way.depth_cm} cm here.` : ''}` };
   const all = way.places.map((m, i) => ({ place: i, metres: metres(m), direction: wayOf(m), ways: heading(S.job, m, S.yard), metres_to_nearest_tree: treeGap(m) })), best = suitsStreet(all, wish);
   const list = (best || all).slice(0, 5).map(({ ways, ...p }) => p), tell = p => `place ${p.place}, ${W.metresTo(p.metres, p.direction)}, ${p.metres_to_nearest_tree} m from the nearest tree`;
+  show(list[0].place, way.places[list[0].place]);
   return { ok: true, in_short: `${best ? 'Best for this wish' : 'Nearest'}: ${tell(list[0])}.${list[1] ? ` Next: ${tell(list[1])}.` : ''} The job is ${treeGap([0, 0])} m from the nearest tree now.`, places_all_owners_accept: list, next: 'Offer the first one: its metres and direction, and how far the nearest tree is there. Nothing has moved yet.' };
 }
 
@@ -214,7 +220,7 @@ function waysOut(way) {
 
 // ---- operations: buttons and agents call these ------------------------------------------------------------------------
 async function changed(note) {
-  S.version++; S.touched = Date.now(); S.shape = ''; if (S.under) Page.reveal(false);
+  S.version++; S.touched = Date.now(); S.shape = ''; S.offer = null; if (S.under) Page.reveal(false);
   if (S.room && !S.room.busy && S.room.sort !== sort(S.job)) Page.clearRoom();
   draw();
   const text = shapeText(question()), print = await fingerprint(question());
@@ -349,10 +355,11 @@ export const Page = {
     S.room.best ||= pick(S.room.spots, S.job, S.yard);
     return inTongue(lang, () => {
       const best = suits(S.room.best, wish), list = (best || S.room.best).map(offer);
+      if (list[0]) show(list[0].place, [S.room.best[list[0].place - 100].x - S.job.x, S.room.best[list[0].place - 100].y - S.job.y]);
       return { ok: true, in_short: `${found.fits} of ${found.spots} spots would get a yes from every desk.${list[0] ? ` ${best ? 'Best for this wish' : 'Nearest'}: ${sayOffer(list[0])}.` : ''}${list[1] ? ` ${best ? 'Next' : 'Most open'}: ${sayOffer(list[1])}.` : ''}`, places_all_desks_accept: list, next: 'Offer the first one: its metres and direction, the part of the yard, and how far the buildings and the tree crowns are. Nothing has moved yet.' };
     });
   },
-  clearRoom() { S.room = null; garden.dots(null); draw(); },
+  clearRoom() { S.room = S.offer = null; garden.dots(null); draw(); },
   async putAt({ x, y }) { if (S.started) return; S.job = { ...S.job, x: cm(x), y: cm(y) }; await changed(['moved']); return Page.ask(); },
   async takePlace(i = 0) { const moved = await Page.goTo(i); return moved.ok ? Page.ask() : moved; },
   async goShallow() { const d = plan()?.depth_cm; if (!d) return { ok: false, reason: 'No depth suits all owners here.' }; S.job.depth_cm = d; await changed(['drew', [], { ...S.job }]); return { ok: true, job: S.job, next: 'Ask the owners again. The old answers were for the deeper holes.' }; },
@@ -412,7 +419,7 @@ export const Page = {
   language(lang) { S.lang = WORDS[lang] ? lang : 'en'; try { localStorage.setItem('spadework.lang', S.lang); } catch { /* it is only a preference */ } texts(); drawLog(); draw(); },
   tools: { get S() { return S; }, get owners() { return owners; }, get real() { return real(); }, log, draw, file, changed, noteLock, today, sight, name, begin: () => { begin(); forget(); return changed(); }, get words() { return W; }, day },
 };
-function forget() { S.asked = null; S.first = null; S.said = {}; S.waiting = new Set(); wasOpen = false; if (S.under) Page.reveal(false); }
+function forget() { S.asked = null; S.first = null; S.offer = null; S.said = {}; S.waiting = new Set(); wasOpen = false; if (S.under) Page.reveal(false); }
 const treeGap = m => {
   const c = holes({ ...S.job, x: S.job.x + m[0], y: S.job.y + m[1] }).flat();
   if (real()) return Math.round(Math.min(...c.map(p => crownGap(p, S.yard.crowns))) * 10) / 10;
@@ -448,7 +455,7 @@ async function start() {
     const act = e.target.closest('[data-do]')?.dataset.do, lang = e.target.closest('[data-lang]')?.dataset.lang, at = e.target.closest('[data-at]')?.dataset.at;
     if (lang) Page.language(lang);
     if (at) { Page.visit(at); scrollTo({ top: 0, behavior: 'smooth' }); }
-    if (act) ({ ask: Page.ask, take: () => Page.takePlace(0), shallow: Page.shallower, reveal: () => Page.reveal(), start: () => Page.start(), done: Page.done, turn: Page.turn, checkLog: Page.checkLog, saveLog: Page.saveLog, room: Page.room, clearRoom: Page.clearRoom })[act]?.();
+    if (act) ({ ask: Page.ask, take: () => Page.takePlace(S.offer?.place ?? 0), shallow: Page.shallower, reveal: () => Page.reveal(), start: () => Page.start(), done: Page.done, turn: Page.turn, checkLog: Page.checkLog, saveLog: Page.saveLog, room: Page.room, clearRoom: Page.clearRoom })[act]?.();
   });
   // The photo of the real yard is close to a megabyte, so it is fetched when somebody is about to look at it.
   $('.places').addEventListener('pointerover', () => { if (!places.lyon) placeOf('lyon').then(p => { new Image().src = new URL(p.ground.photo.src, base); }); }, { once: true });
