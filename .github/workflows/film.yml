@@ -19,8 +19,7 @@ jobs:
           google-chrome --version; nproc
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" node film/film.mjs $(cat film/takes.txt)
         env:
-          RUNS: 1
-          TALKS: 'draw and ask;why not;the tree;go there;may I start;in Kazakh;real: why not;real: another part;real: go there'
+          RUNS: 2
       - if: always()
         run: |
           ls -la takes
