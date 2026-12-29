@@ -98,7 +98,7 @@ export class Garden {
     g.setAttribute('class', 'marks' + (open ? ' open' : ''));
     if (move) {
       const at = holes({ ...job, x: job.x + move[0], y: job.y + move[1] });
-      if (this.yard.photo) node('circle', { cx: job.x + move[0], cy: job.y + move[1], class: 'offered' }, g);
+      if (this.yard.photo && Math.hypot(...move) > 8) node('circle', { cx: job.x + move[0], cy: job.y + move[1], class: 'offered' }, g);
       for (const h of at) node('path', { d: ring(h), class: 'could-be' }, g);
     }
     if (this.yard.photo) for (const cls of ['here-edge', 'here']) node('circle', { cx: job.x, cy: job.y, class: cls }, g);
@@ -115,8 +115,8 @@ export class Garden {
     if (move) {
       const from = this.screen([box.x1 > box.x0 ? (move[0] >= 0 ? box.x1 : box.x0) : job.x, job.y]), to = this.screen([(move[0] >= 0 ? box.x1 : box.x0) + move[0], job.y + move[1]]);
       const long = Math.hypot(to[0] - from[0], to[1] - from[1]); if (this.yard.photo && long > 60) for (const i of [0, 1]) to[i] -= (to[i] - from[i]) * 17 / long;   // up to the ring, not into it
-      node('path', { d: `M${from}L${to}`, class: 'arrow', 'marker-end': 'url(#tip)' }, this.notes);
-      const mid = [Math.max(this.screen([box.x1, 0])[0], to[0]) + 14, (from[1] + to[1]) / 2 + 5];   // clear of the hole and of the arrow
+      if (!this.wide || long > 40) node('path', { d: `M${from}L${to}`, class: 'arrow', 'marker-end': 'url(#tip)' }, this.notes);
+      const mid = [Math.max(this.screen([box.x1, 0])[0], to[0]) + (this.wide ? 22 : 14), (from[1] + to[1]) / 2 + 5];   // clear of the hole and of the arrow
       this.#tag(mid, moveLabel, 'move-tag');
     }
   }

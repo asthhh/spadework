@@ -24,6 +24,7 @@ export function share(actions, id, folder, local = false) {
     const [{ Office }, { BrowserStore }, { readLines }, { near }, lines, key] = await Promise.all([import('./office.js'), import('./browser-store.js'), import('./lines.js'), import('../../js/near.js'), file('lines.csv'), file('practice-key.json')]);
     return new Office({ owner, lines: readLines(lines).lines, key: JSON.parse(key), store: new BrowserStore(id), measure: near() });
   })().catch(e => { office = null; throw e; });
+  let tries = 0;                                     // a small model may try one depth after another and never answer
   const note = `${id}_answer`, shared = { effect: 'read', ...(local ? {} : { availability: 'bridge', callerOrigins: ['*'] }) };
   // One plain sentence first. A small model passes it on better than it reads the fields under it.
   const short = (said, fine, all, means) => [means[said.answer], said.answer === 'move' && [said.max_depth_cm && `The same hole no deeper than ${said.max_depth_cm} cm would get a yes.`, all && `${said.max_depth_cm ? 'So would' : 'A yes is possible at'} ${fine} of the ${all} nearby places in your question. Your page knows which.`], means.note].flat().filter(Boolean).join(' ');
@@ -41,7 +42,7 @@ export function share(actions, id, folder, local = false) {
     inputSchema: { type: 'object', additionalProperties: false, properties: {} },
     execute: async (_, { slyData }) => {
       if (!slyData?.dig_ask) return lost;
-      const it = await open(), said = await it.ask(slyData.dig_ask, 'another site');
+      tries = 0; const it = await open(), said = await it.ask(slyData.dig_ask, 'another site');
       return said.refused ? plain(said) : { ...plain(said, it.owner), signed: true, sly_data: { [note]: said.token } };
     },
   });
@@ -52,6 +53,7 @@ export function share(actions, id, folder, local = false) {
     execute: async (change, { slyData }) => {
       if (!slyData?.dig_ask) return lost;
       if (!Object.keys(change).length) return { ok: false, reason: 'Give another depth or tool. For our real answer call check_shape.' };
+      if (++tries > 2) return { ok: false, reason: 'Two changes have been tried, that is enough. Answer now with what check_shape said.' };
       const it = await open(); return { ...plain(await it.whatIf(slyData.dig_ask, change), it.owner), what_if: change, signed: false };
     },
   });

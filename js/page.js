@@ -183,8 +183,8 @@ function drawWho() {
 
 // The whole page in a few sentences, for agents. A small model passes these on better than it reads a table.
 function inShort(p, way) {
-  const no = S.asked ? p.rows.filter(r => !r.open).map(r => `${name(r.owner)}: ${tells(r)}`) : [];
-  return [`${what(S.job)}, ${W.deep(S.job.depth_cm)}, ${W[S.job.tool]}, ${days(S.job)}.`, `${S.started ? W.started : p.open ? W.unlocked(day(p.until)) : W.locked}.`, S.asked ? W.yes(p.rows.length - no.length, p.rows.length) : W.none, ...no,
+  const no = S.asked ? p.rows.filter(r => !r.open).map(r => `${name(r.owner)}: ${tells(r)}`) : [], yes = p.rows.filter(r => r.open).map(r => name(r.owner));
+  return [`${what(S.job)}, ${W.deep(S.job.depth_cm)}, ${W[S.job.tool]}, ${days(S.job)}.`, `${S.started ? W.started : p.open ? W.unlocked(day(p.until)) : W.locked}.`, S.asked ? W.yes(yes.length, p.rows.length).replace(/\.$/, yes.length ? `: ${yes.join(', ')}.` : '.') : W.none, ...no,
     way?.move ? W.fits(metres(way.move), wayOf(way.move)) : '', way?.depth_cm ? `${W.shallow(way.depth_cm)}.` : '', way?.no_desk ? W.real.four : way && !way.move && !way.silent && !way.visit ? W.noPlace : ''].filter(Boolean).join(' ');
 }
 
