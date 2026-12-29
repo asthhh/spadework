@@ -46,7 +46,7 @@ function listen() {
   window.fetch = Object.assign(async (url, options) => {
     if (!String(url).includes('/chat/completions')) return plain(url, options);
     const t0 = performance.now(), reply = await plain(url, { ...options, body: JSON.stringify({ ...JSON.parse(options.body), ...ear.trial }) });
-    const one = { status: reply.status, first: (performance.now() - t0) / 1000, signed: options.body.includes('eyJhbGciOiJFUzI1NiI'), calls: [], neurons: 0 }; ear.seen.push(one);
+    const one = { status: reply.status, first: (performance.now() - t0) / 1000, leak: /eyJhbGciOiJFUzI1NiI|\d\.\d{5}/.test(options.body), calls: [], neurons: 0 }; ear.seen.push(one);
     reply.clone().text().then(text => { one.all = (performance.now() - t0) / 1000; for (const [, part] of text.matchAll(/^data: (\{.*\})$/gm)) {
       const d = JSON.parse(part); one.model = d.model || one.model; if (d.usage?.neurons) one.neurons = d.usage.neurons;
       for (const t of d.choices?.[0]?.delta?.tool_calls || []) { if (t.function?.name) one.calls.push([t.function.name, '']); if (t.function?.arguments && one.calls.length) one.calls.at(-1)[1] += t.function.arguments; }
@@ -65,14 +65,14 @@ async function turn(text) {
   }
   await wait(500);
   const mine = ear.seen.slice(from), said = (bots().filter(b => !before.has(b)).at(-1)?.innerText || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\u2019/g, '\''), steps = mine.flatMap(r => r.calls.map(([name, args]) => `${name} ${args === '{}' ? '' : args}`.trim()));
-  return { said, calls: mine.flatMap(r => r.calls.map(c => c[0])).join(' '), steps, seconds: Math.round((performance.now() - t0) / 100) / 10, requests: mine.length, asked_again: sooner.again - again, waits: mine.map(r => `${r.first.toFixed(1)}/${(r.all ?? 0).toFixed(1)}`).join(' '), neurons: Math.round(mine.reduce((s, r) => s + r.neurons, 0)), leaks: mine.filter(r => r.signed).length, refused: mine.filter(r => r.status !== 200).length, models: [...new Set(mine.map(r => r.model))].join(' ') };
+  return { said, calls: mine.flatMap(r => r.calls.map(c => c[0])).join(' '), steps, seconds: Math.round((performance.now() - t0) / 100) / 10, requests: mine.length, asked_again: sooner.again - again, waits: mine.map(r => `${r.first.toFixed(1)}/${(r.all ?? 0).toFixed(1)}`).join(' '), neurons: Math.round(mine.reduce((s, r) => s + r.neurons, 0)), leaks: mine.filter(r => r.leak).length, refused: mine.filter(r => r.status !== 200).length, models: [...new Set(mine.map(r => r.model))].join(' ') };
 }
 export async function run(only = TALKS.map(t => t.id), other = {}, after = () => {}) { // after(id): a picture of the page, for example
   listen(); ear.trial = other; const rows = [];
   try {
     for (const talk of TALKS.filter(t => only.includes(t.id))) {
       if (talk.fresh) { $('#ns-newchat').click(); await Page.visit(talk.at || 'town'); if (!talk.at) await Page.yard(12); await Page.tools.begin(); await wait(300); await talk.before?.(); }
-      const was = { job: JSON.stringify(job()), offer: Page.tools.S.offer?.move }, r = await turn(talk.say), wrong = r.refused ? `the model refused ${r.refused} requests` : !r.said ? 'said nothing' : r.leaks ? 'a signed note reached the model' : talk.check({ ...r, was });
+      const was = { job: JSON.stringify(job()), offer: Page.tools.S.offer?.move }, r = await turn(talk.say), wrong = r.refused ? `the model refused ${r.refused} requests` : !r.said ? 'said nothing' : r.leaks ? 'a signed note or a coordinate reached the model' : talk.check({ ...r, was });
       rows.push({ id: talk.id, ok: !wrong, wrong, ...r }); console.log(wrong ? 'FAIL' : 'ok', talk.id, wrong, r); await after(talk.id);
     }
   } finally { ear.trial = {}; }

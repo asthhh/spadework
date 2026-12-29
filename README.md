@@ -35,6 +35,8 @@ Four stand-in desks answer there, each from one open map. They are not the compa
 
 Below the grass the page shows all 476 grounds of the count side by side, each with its real lines. Point at one to read what lies inside, click to go closer.
 
+![All 476 primary school grounds of greater Lyon in rows, each with the gas, power, heating and fibre lines that four networks publish](docs/9-every-ground.jpg)
+
 [lyon/README.md](lyon/README.md) has the sources, the licences and the numbers.
 
 ## Five sites, not one
@@ -58,7 +60,7 @@ The formats are written down in [contract/README.md](contract/README.md), with [
 
 ## The agents
 
-![The talk with the agents beside the yard and the locks. The gas company's own agent speaks at its padlock, and under the chat stands the lock's own line: Locked. 3 of 4 say yes.](docs/6-say-it.png)
+![A talk with the agents beside the real schoolyard. The visitor wants the tree in the east, away from the buildings. An arrow shows the place the agents found, 79 m away, the fibre network's agent speaks at its padlock, and under the chat stands the lock's own line: Locked. 3 of 5 say yes.](docs/6-say-it.jpg)
 
 The talk stands beside the yard and the locks, so what the agents do can be watched while they do it: the hole moves, the padlocks turn, and an owner's agent speaks at its own lock.
 
@@ -66,11 +68,13 @@ The talk stands beside the yard and the locks, so what the agents do can be watc
 | --- | --- | --- |
 | `front_desk` | Takes the visitor's words, calls the others, explains the answers | Open the lock |
 | `job_clerk` | Turns "eight posts on the left, 80 cm" into an exact job, asks for what is missing | Choose a depth or a size: the page reads the visitor's words too, and nothing that nobody said gets through |
-| `mover` | Finds a place that all owners accept and that suits the visitor's wish: away from the apple tree, or in the east of the schoolyard, where it tries the whole ground | Make up a place |
-| `gas_desk`, `water_desk`, `power_desk`, `fibre_desk` | Each on its owner's own site: explains its answer and looks for a change that gets a yes | See the asker's name, give away the map, or answer differently from its own check |
+| `mover` | Finds a place that all owners accept and that suits the visitor's wish: away from the apple tree, or in the east of the schoolyard, where it tries the whole ground. Moves the job there when the visitor agrees | Make up a place: the page looks up the one that was agreed to, and refuses any other |
+| `gas_desk`, `water_desk`, `power_desk`, `fibre_desk` | Each on its owner's own site: explains its answer and names every change that would get a yes | See the asker's name, give away the map, or answer differently from its own check |
 | `lyongas_desk`, `lyonpower_desk`, `lyonheat_desk`, `lyonfibre_desk` | The same for the schoolyard, from an open map | Speak for the company, or call its yes a permission |
 
-The exact hole goes to an owner's agent, and the signed note comes back, as private data (`sly_data`) that no model reads. In a scripted run of all agents, none of 29 model requests held a signature or a coordinate. The model can talk, choose and ask. It has no tool that unlocks anything, because no such operation exists. Under its newest answer stands the lock's own line, worked out from the signatures, so a model never has the last word.
+The exact hole goes to an owner's agent, and the signed note comes back, as private data (`sly_data`) that no model reads. In a scripted run of all agents, none of 35 model requests held a signature or a coordinate. The model can talk, choose and ask. It has no tool that unlocks anything, because no such operation exists. Under its newest answer stands the lock's own line, worked out from the signatures, so a model never has the last word.
+
+**A small free model runs all of this**, so the page leaves it little to get wrong. Every message starts with a line that says what the locks say at that moment, so nothing has to be remembered. The page reads the visitor's sentence too: the depth, the days, the wish, the place that was agreed to. A desk's answer holds every change that would get a yes, so its agent has nothing to try out. And when the model stays silent for a few seconds, the same request goes out once more.
 
 The visitor is asked before the owners are, before each owner's agent is called, and before "I start digging" is written down.
 
@@ -91,7 +95,7 @@ Both pass the same test, and on 300 random holes per owner both gave exactly the
 
 ## What was checked
 
-`node --test "tests/*.test.mjs"` runs 35 tests, the owners' and the model's servers included. `node eval/schools.mjs` and `node eval/holes.mjs` repeat the numbers below ([schools.json](eval/schools.json), [holes.json](eval/holes.json)) with the code the site runs.
+`node --test "tests/*.test.mjs"` runs 36 tests, the owners' and the model's servers included. `node eval/schools.mjs` and `node eval/holes.mjs` repeat the numbers below ([schools.json](eval/schools.json), [holes.json](eval/holes.json)) with the code the site runs.
 
 | 229,743 trees on 476 real school grounds, against four open maps | |
 | --- | --- |
@@ -117,7 +121,7 @@ Open maps show the mains, seldom the branch to a building, and nothing of the wa
 
 The numbers from the made-up yards show that the way of asking works. They are no forecast of accidents: the town, the holes and the lateness are invented.
 
-**The agents with a real model.** `eval/talk.js` types ten messages in three languages into the live chat and judges what happened on the page: the job that is drawn, the lock, the calls that were made. With the lent GLM-4.7-Flash 29 of 30 came out right ([eval/talk.json](eval/talk.json)), half of them within 9 seconds. In the miss an agent passed "this weekend" on as a date, was refused, and asked the visitor for dates. Now the page works them out itself.
+**The agents with a real model.** `eval/talk.js` types messages in three languages into the live chat and judges what happened on the page, not the words: the job that is drawn, the place it moves to, the lock, the calls that were made. In the newest run with the lent GLM-4.7-Flash 9 of 9 came out right, half of them within 14 seconds ([eval/talk.json](eval/talk.json)). Earlier versions missed up to three in fourteen. A model moved the job to another place than the one it had offered, answered from memory without a look at the locks, or tried one depth after another until its steps ran out. Each time the cure was to take that step away from the model.
 
 ## What it cannot do
 

@@ -26,9 +26,9 @@ export function share(actions, id, folder, local = false) {
     return new Office({ owner, lines: readLines(lines).lines, key: JSON.parse(key), store: new BrowserStore(id), measure: near() });
   })().catch(e => { office = null; throw e; });
   const note = `${id}_answer`, shared = { effect: 'read', ...(local ? {} : { availability: 'bridge', callerOrigins: ['*'] }) };
-  const room = (rules, tool) => `${Math.round((rules[`${tool}_m`] + rules.map_error_m) * 100)} cm`, BY = { hand: 'when you dig by hand', machine: 'when a machine digs' };
+  const room = (rules, tool) => { const cm = Math.round((rules[`${tool}_m`] + rules.map_error_m) * 100); return cm < 100 ? `${cm} cm` : `${cm / 100} m`; }, BY = { hand: 'when you dig by hand', machine: 'when a machine digs' };
   // One plain sentence first. A small model passes it on better than it reads the fields under it.
-  const short = (said, fine, all, means, more) => [means[said.answer], said.answer === 'move' && [more, said.max_depth_cm ? `The same hole no deeper than ${said.max_depth_cm} cm would get a yes.` : 'A shallower hole does not help.', all && (fine ? `${fine} of the ${all} nearby places in your question would get a yes${said.max_depth_cm ? ' too' : ''}, and your page shows the nearest one that suits everybody.` : `None of the ${all} nearby places in your question suits our lines either.`)], means.note].flat().filter(Boolean).join(' ');
+  const short = (said, fine, all, means, more) => [means[said.answer], said.answer === 'move' && [more, said.max_depth_cm ? `The same hole no deeper than ${said.max_depth_cm} cm would get a yes.` : 'A shallower hole does not help.', all && (fine ? `${fine} of the ${all} nearby places in your question would get a yes${said.max_depth_cm ? ' too' : ''}.` : `None of the ${all} nearby places in your question suits our lines either.`)], means.note].flat().filter(Boolean).join(' ');
   const plain = (said, owner, more = '') => {
     if (said.refused) return { ok: false, refused: said.refused, say: said.say };
     const fine = [...(said.ok || '')].filter(c => c === '1').length, all = (said.ok || '').length;

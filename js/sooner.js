@@ -5,7 +5,7 @@ const SPEAKS = /"content": ?"[^"]|"tool_calls": ?\[ ?\{/;       // a word or a t
 
 // ask(signal) sends the request and gives its Response. waits: after how many milliseconds of silence to ask again.
 // Gives one Response that streams like the first one that spoke. A refusal is an answer too, and is passed on at once.
-export function sooner(ask, { signal, waits = [6000, 9000] } = {}) {
+export function sooner(ask, { signal, waits = [4500, 7500] } = {}) {
   return new Promise((resolve, reject) => {
     const lines = [], left = [...waits]; let over = false, timer;
     const end = (keep, act) => { if (over) return; over = true; clearTimeout(timer); lines.forEach(l => l !== keep && l.stop.abort()); act(); };
