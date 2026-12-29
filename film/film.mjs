@@ -79,6 +79,8 @@ await take('tries', async mark => {
   mark('reveal'); await click('#next [data-do=reveal]', 900); await sleep(6500); await click('#next [data-do=reveal]', 500); await sleep(1500);
   for (const what of ['Slip in a fake', 'Turn a no', 'Move it 10', 'Switch off', 'Come back']) { mark(what); await click(`#tries button:has-text("${what}")`, 900); await sleep(300); await idle(); mark(`${what} done`); await sleep(5200); }
 });
+if (has('desk')) { await open(`${SITE}?lang=en&desk${Q}`); await click('#next [data-do=ask]'); await page.waitForSelector('#next [data-do=take]', { timeout: 60000 }); await open('https://town-gas.jamaltopimbakaif.workers.dev/', 4000); }
+await take('desk', async mark => { await sleep(1400); mark('map'); await over('.street-map', 1100); await sleep(2600); mark('question'); await over('.asked li', 1000); await sleep(4000); });
 if (only.includes('check')) for (let n = 1; n <= Number(process.env.RUNS || 1); n++) { // the ten talks of eval/talk.js, with the real model
   await open(`${SITE}?lang=en&check${n}${Q}`);
   const result = await page.evaluate(() => import('./eval/talk.js').then(m => m.run())).catch(e => ({ error: e.message }));
