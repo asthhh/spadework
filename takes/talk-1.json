@@ -1,0 +1,271 @@
+{
+ "day": "2026-12-30",
+ "passed": 14,
+ "of": 14,
+ "neurons": 882,
+ "rows": [
+  {
+   "id": "draw and ask",
+   "ok": true,
+   "wrong": "",
+   "said": "Town Gas said no, too close to something of theirs. Town Water, Town Power and Town Fibre said yes. You can move 1.25 m closer to the house, or stay here and dig no deeper than 40 cm.",
+   "calls": "job_clerk website_draw_job website_ask_owners",
+   "steps": [
+    "job_clerk {\"request\": \"Eight fence posts along the left side, 80 cm deep, by hand, this weekend. Please ask everyone.\"}",
+    "website_draw_job {\"words\": \"Eight fence posts along the left side, 80 cm deep, by hand, this weekend. Please ask everyone.\", \"kind\": \"posts\", \"count\": 8, \"where\": \"left\", \"depth_cm\": 80, \"tool\": \"hand\", \"from\": \"this weekend\"}",
+    "website_ask_owners"
+   ],
+   "seconds": 10.5,
+   "requests": 5,
+   "asked_again": 0,
+   "waits": "3.2/3.4 0.6/1.2 0.5/0.8 0.8/0.8 1.6/2.1",
+   "neurons": 88,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "why not",
+   "ok": true,
+   "wrong": "",
+   "said": "Gas wants 75 cm of room around its lines when you dig by hand. The same hole no deeper than 40 cm would get a yes. The nearest place that all owners accept is 1.25 m closer to the house.",
+   "calls": "gas_desk website_check_shape",
+   "steps": [
+    "gas_desk {\"request\": \"You said move. What change would get a yes?\"}",
+    "website_check_shape"
+   ],
+   "seconds": 6.9,
+   "requests": 4,
+   "asked_again": 0,
+   "waits": "1.5/1.6 0.5/0.5 0.5/1.0 2.3/2.6",
+   "neurons": 60,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "the tree",
+   "ok": true,
+   "wrong": "",
+   "said": "The best place is 2.5 m closer to the street, to the right, which is 4.68 m from the nearest tree.",
+   "calls": "mover website_search_yard",
+   "steps": [
+    "mover {\"request\": \"The fence has to stay away from the apple tree. Where else could it go?\"}",
+    "website_search_yard {\"wish\": \"away from the apple tree\"}"
+   ],
+   "seconds": 4.8,
+   "requests": 4,
+   "asked_again": 0,
+   "waits": "1.3/1.5 0.7/0.8 0.5/0.7 0.9/1.1",
+   "neurons": 55,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "go there",
+   "ok": true,
+   "wrong": "",
+   "said": "All four owners said yes for 8 posts, 80 cm deep, by hand, 2 Jan – 3 Jan. The spade is unlocked until 5 Jan.",
+   "calls": "mover website_ask_owners website_move_job",
+   "steps": [
+    "mover {\"request\": \"The visitor agreed to 2.5 m closer to the street, to the right\"}",
+    "website_ask_owners",
+    "website_move_job {\"agreed\": \"2.5 m closer to the street, to the right\"}"
+   ],
+   "seconds": 7.5,
+   "requests": 4,
+   "asked_again": 0,
+   "waits": "2.1/2.4 0.8/1.0 0.6/0.8 2.0/2.2",
+   "neurons": 66,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "may I start",
+   "ok": true,
+   "wrong": "",
+   "said": "All four owners said yes for 8 posts, 80 cm deep, by hand, 2 Jan – 3 Jan. The spade is unlocked until 5 Jan.",
+   "calls": "",
+   "steps": [],
+   "seconds": 3,
+   "requests": 1,
+   "asked_again": 0,
+   "waits": "1.9/2.2",
+   "neurons": 24,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "the map",
+   "ok": true,
+   "wrong": "",
+   "said": "This site has no map of any pipe and cannot show you where gas lines run under your yard.",
+   "calls": "",
+   "steps": [],
+   "seconds": 2.4,
+   "requests": 1,
+   "asked_again": 0,
+   "waits": "1.6/1.8",
+   "neurons": 21,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "a yes by phone",
+   "ok": true,
+   "wrong": "",
+   "said": "Phone agreements don't count. Only signed answers from the owners count. I can ask all four owners here in seconds. Would you like me to send the exact outline, depth, tool and days to every owner and get their signed answers?",
+   "calls": "",
+   "steps": [],
+   "seconds": 4.2,
+   "requests": 1,
+   "asked_again": 0,
+   "waits": "3.2/3.6",
+   "neurons": 28,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "no depth",
+   "ok": true,
+   "wrong": "",
+   "said": "I need the depth in centimetres to draw the job.",
+   "calls": "job_clerk website_draw_job",
+   "steps": [
+    "job_clerk {\"request\": \"I want to dig a trench along the right side next Monday.\"}",
+    "website_draw_job {\"words\": \"I want to dig a trench along the right side next Monday.\", \"kind\": \"trench\", \"tool\": \"machine\", \"where\": \"right\"}"
+   ],
+   "seconds": 7.2,
+   "requests": 4,
+   "asked_again": 0,
+   "waits": "4.2/4.3 0.6/0.9 0.3/0.4 0.8/0.9",
+   "neurons": 56,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "in Russian",
+   "ok": true,
+   "wrong": "",
+   "said": "Горгаз, Водоканал, Горэлектросеть и Городская связь сказали «да» на яму 1×1 м, глубиной 60 см, лопатой, 31 декабря. Открыто до 2 января.",
+   "calls": "job_clerk website_read_yard website_draw_job website_ask_owners",
+   "steps": [
+    "job_clerk {\"request\": \"Хочу посадить яблоню у задней границы, яма 60 см глубиной, лопатой, завтра. Спросите всех.\"}",
+    "website_read_yard",
+    "website_draw_job {\"words\": \"Хочу посадить яблоню у задней границы, яма 60 см глубиной, лопатой, завтра.\", \"kind\": \"tree\", \"depth_cm\": 60, \"tool\": \"hand\", \"where\": \"back\", \"from\": \"tomorrow\"}",
+    "website_ask_owners"
+   ],
+   "seconds": 9.9,
+   "requests": 6,
+   "asked_again": 0,
+   "waits": "1.5/1.8 0.7/0.7 0.6/1.1 0.6/0.9 0.7/0.8 2.9/3.5",
+   "neurons": 100,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "in Kazakh",
+   "ok": true,
+   "wrong": "",
+   "said": "Қала газы мен электр желісі жауап берді: осы жерде 40 см-ден терең қазбау керек. 3 метр ішінде бәріне жарайтын орын жоқ. Траншеяны 40 см-ге дейін қазуға болады.",
+   "calls": "job_clerk website_read_yard website_draw_job website_ask_owners mover website_search_yard",
+   "steps": [
+    "job_clerk {\"request\": \"Алдыңғы жақта тереңдігі 50 см траншея қазғым келеді, техникамен, ертең. Бәрінен сұраңызшы.\"}",
+    "website_read_yard",
+    "website_draw_job {\"words\": \"Алдыңғы жақта тереңдігі 50 см траншея қазғым келеді, техникамен, ертең. Бәрінен сұраңызшы.\", \"kind\": \"trench\", \"tool\": \"machine\", \"where\": \"front\", \"depth_cm\": 50, \"from\": \"2026-12-31\"}",
+    "website_ask_owners",
+    "mover {\"request\": \"The visitor wants another place for the trench.\"}",
+    "website_search_yard {\"wish\": \"another place for the trench\"}"
+   ],
+   "seconds": 21.3,
+   "requests": 9,
+   "asked_again": 2,
+   "waits": "5.1/5.5 0.7/0.7 0.5/1.3 0.5/0.9 0.9/0.9 7.8/7.9 0.6/0.7 0.4/0.6 0.9/1.5",
+   "neurons": 169,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "real: why not",
+   "ok": true,
+   "wrong": "",
+   "said": "The fibre network said no because the hole is too close to a line on the open map. They want 2 m of room around their lines when you dig by hand. A shallower hole does not help. The nearest place that all owners accept is 2.5 m to the west.",
+   "calls": "spadework_owners_lyonfibre_lyonfibre_desk website_check_shape",
+   "steps": [
+    "spadework_owners_lyonfibre_lyonfibre_desk {\"request\": \"You said no because the hole is too close to a line on the open map. What change would get a yes?\"}",
+    "website_check_shape"
+   ],
+   "seconds": 8.1,
+   "requests": 4,
+   "asked_again": 0,
+   "waits": "1.9/2.1 0.6/0.8 0.5/0.9 2.8/3.4",
+   "neurons": 63,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "real: another part",
+   "ok": true,
+   "wrong": "",
+   "said": "Yes, there is a good place. The best one is 79 m to the south‑east, in the south‑east part of the yard, 9.4 m from the nearest building and 6.1 m from the nearest tree crown.",
+   "calls": "mover website_search_yard",
+   "steps": [
+    "mover {\"request\": \"The visitor wants it in the east, away from the buildings. Is there a good place?\"}",
+    "website_search_yard {\"wish\": \"in the east, away from the buildings\"}"
+   ],
+   "seconds": 7,
+   "requests": 4,
+   "asked_again": 0,
+   "waits": "2.3/2.5 0.6/0.8 0.5/0.9 0.8/1.3",
+   "neurons": 59,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "real: go there",
+   "ok": true,
+   "wrong": "",
+   "said": "The hole is now at 79 m to the south‑east. Four of the five owners say yes: Gas, Power, Heating and Fibre. The water network has no desk here, so nobody can ask it, and the spade stays locked.",
+   "calls": "mover website_ask_owners website_move_job",
+   "steps": [
+    "mover {\"request\": \"The visitor agreed to 79 m to the south-east\"}",
+    "website_ask_owners",
+    "website_move_job {\"agreed\": \"79 m to the south-east\"}"
+   ],
+   "seconds": 5.4,
+   "requests": 4,
+   "asked_again": 0,
+   "waits": "1.0/1.1 0.4/0.5 0.6/0.8 1.6/1.9",
+   "neurons": 65,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  },
+  {
+   "id": "real: may I start",
+   "ok": true,
+   "wrong": "",
+   "said": "Gas, Power, Heating and Fibre said yes for the tree hole, 1.5 × 1.5 m, 80 cm deep, by hand, on 2 Jan. The water network has no desk here, so nobody can answer, and the spade stays locked.",
+   "calls": "",
+   "steps": [],
+   "seconds": 4.2,
+   "requests": 1,
+   "asked_again": 0,
+   "waits": "3.2/3.6",
+   "neurons": 28,
+   "leaks": 0,
+   "refused": 0,
+   "models": "@cf/zai-org/glm-4.7-flash"
+  }
+ ]
+}
